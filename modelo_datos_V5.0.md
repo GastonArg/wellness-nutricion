@@ -11,7 +11,9 @@
 - **`Cliente.Edad` vuelve a `FechaNacimiento`** (date): la edad se calcula a partir de la fecha y no se desactualiza. El test debe pedir fecha de nacimiento en lugar de edad.
 - **Se elimina la tabla `Pago`.** El pago se registra solo con `Cliente.PagoRecibido` y `Cliente.FechaPago`, que pasan a ser la única fuente de verdad.
 - **`Cliente.Email` y `Cliente.Telefono` pasan a ser obligatorios** en todas las altas (test, elección de plan y Portal). `Email` es único.
-- Se actualizan las reglas 4.5 y 4.6 y se agrega la nota 22 con las consecuencias de esta decisión.
+- **Acceso del cliente por enlace:** se agregan `Cliente.TokenAcceso` y `Cliente.TokenVenceEn` para identificar a la persona en la pantalla de resultado y en la de elección de plan sin usar su `Id`.
+- **Elección de plan:** la pantalla de elección de plan (spec 01) reemplaza a `checkout.html`; se agrega la regla 4.7 (alta o vinculación desde la elección de plan, con su texto de auditoría) y se aclara que la elección de plan sí actualiza `PlanId` si el cliente todavía no pagó.
+- Se actualizan las reglas 4.5 y 4.6 y se agregan las notas 22 y 23.
 
 **Cambios de la V4.0 respecto de la V3.0** (se mantienen; detalle en 6.2):
 - **Plan:** se agregan `Codigo`, `Subtitulo`, `LeyendaPeriodo`, `DuracionSemanas` y `EsDestacado` según las tarjetas de precios de la landing; se cargan las 14 prestaciones (`DetallePlan`) y qué plan incluye cada una.
@@ -105,6 +107,8 @@ Representa a una persona en cualquier punto de su recorrido: desde que hace el t
 | `Origen` | varchar(20) | SÍ | `test_efca` (alta desde el test online) / `manual` (alta desde el Portal, o desde la web al elegir plan sin haber hecho el test). Default `manual` |
 | `CreadoEn` | timestamp | SÍ | Default now() |
 | `ActualizadoEn` | timestamp | NO | |
+| `TokenAcceso` | varchar(64) | NO | Único cuando está informado. Valor aleatorio no adivinable que identifica a la persona en los enlaces de la web (resultado del test y elección de plan), en lugar del `Id`. Se genera o renueva cada vez que la persona completa el test o elige plan desde la web. Nulo en clientes cargados solo desde el Portal (ver nota 23) |
+| `TokenVenceEn` | timestamp | NO | Vencimiento de `TokenAcceso`. Pasada esta fecha el enlace deja de funcionar y la persona debe volver a ingresar su correo. Plazo configurable (ver nota 23) |
 
 **Datos que el Portal muestra pero NO se guardan en esta tabla (se derivan):**
 
@@ -125,7 +129,7 @@ Catálogo de planes comerciales. Plan elegido por el cliente en `Cliente.PlanId`
 |---|---|---|---|
 | `Id` | PK | SÍ | |
 | `Nombre` | varchar(60) | SÍ | `Esencial` / `Completo` / `Premium` (el nombre anterior "VIP" fue reemplazado por "Premium") |
-| `Codigo` | varchar(20) | SÍ | Único. `esencial` / `completo` / `premium`. Es el parámetro `plan` de `checkout.html?plan=` |
+| `Codigo` | varchar(20) | SÍ | Único. `esencial` / `completo` / `premium`. Se usa como parámetro `plan` en los enlaces de la landing a la pantalla de elección de plan (ej. `?plan=completo`), para preseleccionar el plan |
 | `Subtitulo` | varchar(80) | NO | `Solo Materiales` / `Con Acompañamiento` / `Experiencia Grupal` |
 | `LeyendaPeriodo` | varchar(150) | NO | Texto bajo el precio, ej. "pago único · 4 semanas de acompañamiento" |
 | `DuracionSemanas` | int | NO | 4 en los tres planes |
@@ -252,7 +256,7 @@ Registro auditable de los cambios hechos por el equipo (la lista "Actividad reci
 | `Id` | PK | SÍ | |
 | `ClienteId` | FK | SÍ | → `Cliente` |
 | `AdministradorId` | FK | NO | → `Administrador`. Nulo si lo generó el sistema |
-| `Descripcion` | text | SÍ | Texto legible, ej. `Marcó: Pago recibido (15/09/2026)`, `Cambió estado: Inscripto → Activo (Pago confirmado)`, `Plan: Sin definir → Premium`, `Acción realizada: Mail de Bienvenida (15/09/2026)`, `Persona agregada (estado inicial: Inscripto)` |
+| `Descripcion` | text | SÍ | Texto legible, ej. `Marcó: Pago recibido (15/09/2026)`, `Cambió estado: Inscripto → Activo (Pago confirmado)`, `Plan: Sin definir → Premium`, `Acción realizada: Mail de Bienvenida (15/09/2026)`, `Persona agregada (estado inicial: Inscripto)`, `Persona agregada desde el test EFCA`, `Persona agregada desde la web (elección de plan)` |
 | `CreadoEn` | timestamp | SÍ | Default now() |
 
 Solo se inserta (no se edita ni se borra). El prototipo recorta a las últimas 15 entradas; en producción se conservan todas y la UI muestra las recientes.
@@ -502,14 +506,98 @@ Los textos `TextoBajo`, `TextoMedio` y `TextoAlto` de cada fenotipo son los de l
 ## 4.6 Alta desde el test online
 
 1. La persona responde las 16 preguntas (obligatorias), completa Nombre, Email y Teléfono (obligatorios; el Email se valida) y acepta el consentimiento. Sin aceptación no puede calcular el resultado.
-2. Si el Email **no existe**, se crea el `Cliente` con `Origen = test_efca`, `EstadoId = Inscripto`, `PagoRecibido = false` y `PlanId` nulo, y se guardan `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`. Si el Email **ya existe**, se vincula al `Cliente` existente (no se crea uno nuevo) y se **actualizan** sus datos con los recién ingresados: `Nombre`, `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`; un campo opcional que viene vacío no borra el valor guardado. No se modifican `EstadoId`, `PlanId`, `PagoRecibido`, `FechaPago`, `Observacion` ni `Origen`. Si es un test, se agrega un nuevo `TestEfca` y `FenotipoId` pasa a ser el del último test. Cada dato que cambia queda en `RegistroActividad` (valor anterior → nuevo). (ver nota 2).
+2. Si el Email **no existe**, se crea el `Cliente` con `Origen = test_efca`, `EstadoId = Inscripto`, `PagoRecibido = false` y `PlanId` nulo, y se guardan `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`. En ambos casos se genera o renueva `TokenAcceso` y su `TokenVenceEn`. Si el Email **ya existe**, se vincula al `Cliente` existente (no se crea uno nuevo) y se **actualizan** sus datos con los recién ingresados: `Nombre`, `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`; un campo opcional que viene vacío no borra el valor guardado. El test no modifica `EstadoId`, `PlanId`, `PagoRecibido`, `FechaPago`, `Observacion` ni `Origen` (el plan solo cambia al elegirlo, ver 4.7). Si es un test, se agrega un nuevo `TestEfca` y `FenotipoId` pasa a ser el del último test. Cada dato que cambia queda en `RegistroActividad` (valor anterior → nuevo). (ver nota 2).
 3. Se registran `TestEfca`, `Consentimiento` y `ResultadoFenotipo` (sin las respuestas individuales), y una fila en `RegistroActividad` ("Persona agregada desde el test EFCA").
-4. La persona pasa al checkout con el plan elegido (`checkout.html?plan=...&fenotipo=...`). Al fijar el plan se completa `Cliente.PlanId`; al confirmar el pago se aplica la regla 4.2 y el equipo programa el envío del programa (acción `mail_programa`) en 24 a 48 hs hábiles.
+4. Desde el resultado, la persona pasa a la **pantalla de elección de plan** (spec 01), identificada por su `TokenAcceso`. Al elegir plan se aplica la regla 4.7. Al confirmar el pago, el equipo aplica la regla 4.2 y programa el envío del programa (acción `mail_programa`) en 24 a 48 hs hábiles.
+
+## 4.7 Alta o vinculación desde la elección de plan
+
+1. La persona llega a la pantalla de elección de plan de una de dos formas: desde el resultado del test (con su `TokenAcceso` vigente) o desde los botones "Elegir …" de la landing (con `?plan=<Plan.Codigo>` para preseleccionar el plan y sin identificación).
+2. **Sin identificación:** se piden Nombre, Email y Teléfono (obligatorios).
+   - Si el Email **no existe**, se crea el `Cliente` con `Origen = manual`, `EstadoId = Inscripto`, `PagoRecibido = false`, se genera `TokenAcceso` y se registra en `RegistroActividad` "Persona agregada desde la web (elección de plan)".
+   - Si el Email **ya existe**, se vincula al `Cliente` existente, se actualizan `Nombre` y `Telefono` con la misma regla que el test (nota 2) y se renueva `TokenAcceso`.
+3. **Registro del plan:** si `PagoRecibido = false`, se guarda `Cliente.PlanId` con el plan elegido (reemplaza al anterior, si había) y se registra en `RegistroActividad` (ej. "Plan: Sin definir → Completo", sin `AdministradorId`). Si `PagoRecibido = true`, el plan **no** se cambia desde la web: se informa que el cambio se gestiona con el equipo.
+4. Se muestran el precio del plan con su moneda (`Plan.Precio` + `Plan.Moneda`, o "Consultar" si `Precio` es nulo) y las instrucciones de pago manual.
 
 ---
 
 # 5. Notas y decisiones abiertas
 
 1. **Email y teléfono obligatorios (decidido).** `Email` y `Telefono` son obligatorios en todas las altas (test, elección de plan sin test y Portal), y `Email` es único. Los prototipos hoy no lo exigen: en el test el teléfono es opcional y en el Portal solo se exige el nombre; ambos deben ajustarse. Queda por definir el formato de teléfono a validar (solo dígitos, código de área, etc.).
-2. **Unicidad / duplicados (decidido).** El Email identifica a la persona. Cuando alguien completa el test o elige plan desde la web con un Email que ya existe, se vincula al `Cliente` existente (no se crea uno nuevo) y se **actualizan** sus datos con los recién ingresados: `Nombre`, `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`; un campo opcional que viene vacío no borra el valor guardado. No se modifican `EstadoId`, `PlanId`, `PagoRecibido`, `FechaPago`, `Observacion` ni `Origen`. Si es un test, se agrega un nuevo `TestEfca` y `FenotipoId` pasa a ser el del último test. Cada dato que cambia queda en `RegistroActividad` (valor anterior → nuevo).
+2. **Unicidad / duplicados (decidido).** El Email identifica a la persona. Cuando alguien completa el test o elige plan desde la web con un Email que ya existe, se vincula al `Cliente` existente (no se crea uno nuevo) y se **actualizan** sus datos con los recién ingresados: `Nombre`, `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`; un campo opcional que viene vacío no borra el valor guardado. Nunca se modifican por esta vía `EstadoId`, `PagoRecibido`, `FechaPago`, `Observacion` ni `Origen`. `PlanId` no cambia al repetir el test, pero **sí** cambia cuando la persona elige un plan y todavía no pagó (regla 4.7). Si es un test, se agrega un nuevo `TestEfca` y `FenotipoId` pasa a ser el del último test. Cada dato que cambia queda en `RegistroActividad` (valor anterior → nuevo).
 3. **Registro del pago (decidido).** El pago se registra únicamente con `Cliente.PagoRecibido` y `Cliente.FechaPago`; se eliminó la tabla `Pago`. Consecuencias: no se guardan monto, comprobante, medio de pago ni plan pagado, y hay un solo pago por cliente. Quién marcó o desmarcó el pago y cuándo queda en `RegistroActividad`. Si en una etapa futura se necesita conciliación, cuotas o comprobantes, se reincorpora una tabla de pagos.
+4. **PlanDetallePlan (N:M) vs DetallePlan 1:N.** Se respeta la estructura de la V2.0 (tabla intermedia). Si cada detalle pertenece a un solo plan, se puede simplificar a `DetallePlan.PlanId` y eliminar `PlanDetallePlan`.
+5. **Precio y moneda del Plan.** La landing muestra `$ XX.XXX` en los tres planes; hay que definirlos para mostrarlos en la landing y en la pantalla de elección de plan.
+6. **Acciones programadas múltiples.** El prototipo admite una sola próxima acción por cliente. Si el equipo necesita planificar varias a la vez, se elimina el índice único parcial de `HistorialAccion` (sin otros cambios).
+7. **Autenticación del Portal.** El prototipo solo elige perfil (Sofia / Marilina) sin contraseña. Falta definir el mecanismo real de acceso para `Administrador`.
+8. **Eliminación de clientes.** El prototipo permite "Eliminar persona". Definir si es baja física (con borrado en cascada de historial y tests) o lógica (recomendable por auditoría y consentimiento).
+9. **Persistencia del prototipo.** Hoy usa un documento por persona (`people`) con historial y log embebidos; en esta versión esos arrays pasan a `HistorialAccion` y `RegistroActividad`.
+10. **PostgreSQL y PascalCase.** Si se usa PostgreSQL, los identificadores deben ir entrecomillados (`"Cliente"`, `"EstadoId"`) o se usa otra convención en el motor.
+11. **Nombres de fenotipo distintos entre pantallas.** El test usa "Comedor Desorganizado / Hedónico / Compulsivo", la landing "Desorganizado / Comedor Hedónico / Comedor Compulsivo" y el Portal "Desorganización / Hedónico / Sensorial / Compulsivo". El modelo guarda dos nombres (`Descripcion` y `NombreResultado`); conviene unificarlos.
+12. **"VIP" sigue en el test.** La pantalla de resultado del test dice "Esencial, Completo con acompañamiento o VIP con consulta 1:1", pero la landing y el Portal usan **Premium** ("Experiencia Grupal"). El modelo usa Premium; hay que corregir el texto del test.
+13. **El programa se envía después de confirmado el pago (decidido).** La landing y las FAQ ya lo dicen así ("24 a 48 hs hábiles de confirmado el pago"). La tarjeta de resultado del test, que decía que llegaba tras hacer el test, debe corregirse (ver spec 02, nota 4). La acción `mail_programa` se programa al confirmar el pago.
+14. **Fecha de inicio del programa.** Los mails de Semana 1 a 4 y el paso a `Finalizado` ("completa las 4 semanas") necesitan una fecha de inicio que hoy no existe. Se propone `Cliente.FechaInicioPrograma` (date, nullable), a completar al pasar a `Activo`.
+15. **Vigencia del material.** El plan Esencial dice "acceso de por vida al material" y el programa dura 4 semanas. Definir si el acceso tiene vencimiento.
+16. **Consultas repetidas en Completo y Premium.** La prestación 8 ("semana a semana") y la 11 ("personalizadas") se solapan, porque Premium incluye "todo lo de Completo". Unificar o diferenciar.
+17. **Test final.** `TestEfca.Momento = final` está previsto, pero ningún prototipo tiene la pantalla del test final ni comparación inicial vs. final.
+18. **Pantalla de elección de plan (reemplaza a `checkout.html`, decidido).** `checkout.html` no estaba entre los prototipos recibidos. La spec 01 define en su lugar la pantalla de elección de plan, que registra el plan y muestra las instrucciones de pago manual (regla 4.7). El pago no vuelve al sistema de forma automática: lo registra el equipo en el Portal.
+19. **Grupo de WhatsApp.** Se menciona como no incluido en Esencial, pero ningún otro plan lo lista como incluido. Revisar el texto de la landing; el modelo no lo representa.
+20. **Fecha de nacimiento (decidido).** Se guarda `FechaNacimiento` y la edad se calcula. El prototipo del test hoy pide "Edad" (número) y debe cambiarse por un campo de fecha de nacimiento (ver spec 02).
+21. **Opciones de respuesta del test** (Nunca a Siempre, 1 a 5) y la edad mínima (18 años) quedan como constantes de la aplicación, sin tabla de catálogo.
+22. **Solo se guarda el resultado del test (decidido en V5.0).** Consecuencias a tener presentes: (a) mejora la privacidad al guardar menos datos de salud; (b) no se pueden recalcular resultados si cambian preguntas, umbrales o la fórmula, porque ya no existen las respuestas: cada `ResultadoFenotipo` queda como fue calculado; (c) no se puede auditar cómo respondió una persona ni analizar preguntas individuales; (d) no hay guardado parcial: si la persona abandona o recarga, pierde lo respondido; (e) conviene guardar con el resultado qué versión de la escala se usó. Se propone `TestEfca.VersionEscala` (varchar, nullable), que **no se agregó** al modelo todavía.
+23. **Token de acceso del cliente (decidido).** `TokenAcceso` evita exponer el `Id` en los enlaces de la web y permite que la persona vuelva a su resultado o a la elección de plan sin cuenta ni contraseña. Queda por definir el plazo de vencimiento (se sugiere 7 días, configurable) y si el enlace se enviará por correo cuando exista envío automático.
+
+---
+
+# 6. Cambios
+
+## 6.1 V5.0 respecto de la V4.0
+
+| Elemento | V4.0 | V5.0 |
+|---|---|---|
+| `RespuestaTest` | Guardaba las 16 respuestas de cada test | **Eliminada**: solo se conserva el resultado |
+| `TestEfca` | `Estado` (`en_progreso` / `completo`), `IniciadoEn`, `CompletadoEn`; fenotipo y nivel predominantes opcionales | Sin `Estado`; un único `RealizadoEn`; fenotipo y nivel predominantes obligatorios |
+| `Pregunta` | Con respuestas asociadas | Catálogo sin respuestas asociadas |
+| `Pago` | Tabla con monto, comprobante, plan pagado, estado y administradora | **Eliminada**: el pago se registra con `Cliente.PagoRecibido` y `Cliente.FechaPago` (nota 3) |
+| `Cliente` | `Edad` (int) | `FechaNacimiento` (date) |
+| `Cliente.Email` / `Cliente.Telefono` | Opcionales (Email obligatorio solo en el test) | **Obligatorios** en todas las altas |
+| `Cliente` | Sin acceso por enlace | Se agregan `TokenAcceso` y `TokenVenceEn` (nota 23) |
+| `Plan.Codigo` | Parámetro de `checkout.html?plan=` | Parámetro `plan` de los enlaces a la pantalla de elección de plan |
+| Cliente que repite el test | Sin definir | Se vincula al cliente existente por Email y se actualizan sus datos (regla 4.6 y nota 2) |
+| Reglas | 4.1 a 4.6 | Se actualizan 4.5 y 4.6; se agrega 4.7 (alta o vinculación desde la elección de plan) |
+| Notas | 1 a 21 | 1, 2, 3, 13, 18 y 20 pasan a decisión tomada; se agregan 22 y 23 |
+
+## 6.2 V4.0 respecto de la V3.0
+
+| Elemento | V3.0 | V4.0 |
+|---|---|---|
+| `Plan` | `Nombre`, `Precio`, `Moneda`, `Orden`, `EstaActivo` | Se agregan `Codigo`, `Subtitulo`, `LeyendaPeriodo`, `DuracionSemanas`, `EsDestacado`; se cargan los 3 planes |
+| `DetallePlan` / `PlanDetallePlan` | Sin datos | 14 prestaciones y su asignación a cada plan |
+| `Cliente` | `FechaNacimiento`, `Objetivo` (texto) | `Edad`, `ObjetivoId` (FK), `Origen` |
+| `Objetivo` | No existía | Nueva (5 opciones del test) |
+| `Fenotipo` | Textos y umbrales sin valores | Se agregan `NombreResultado` e `Icono`; se cargan umbrales y textos |
+| `Pregunta` | Sin datos | 16 preguntas cargadas |
+| `TestEfca` | Sin tipo de test | Se agrega `Momento` (`inicial` / `final`) |
+| `Consentimiento` | `VersionTexto` (texto libre) | `TextoConsentimientoId` (FK) |
+| `TextoConsentimiento` | No existía | Nueva, versionada |
+| `Administrador` | `Titulo` | `NombreCompleto`, `Titulo`, `Matricula` |
+| Reglas | 4.1 a 4.4 | Se agregan 4.5 (cálculo del test) y 4.6 (alta desde el test) |
+| Notas | 1 a 10 | Se agregan 11 a 21 (inconsistencias entre prototipos y decisiones abiertas) |
+
+## 6.3 V3.0 respecto de la V2.0
+
+| Elemento | V2.0 | V3.0 |
+|---|---|---|
+| `Cliente` | Con `Observacion` y dos filas vacías | Se agregan `Objetivo`, `CreadoEn`, `ActualizadoEn`; `Email`/`Telefono` opcionales; se documentan los datos derivados |
+| `Plan` | `Activo`, "esencial / completo / premiun" | `EstaActivo`; valores `Esencial / Completo / Premium`; se agregan `Moneda`, `Orden` |
+| `DetallePlan` | Solo `Nombre` y `Activo` | `EstaActivo`; se agrega `Descripcion` |
+| `PlanDetallePlan` | `Activo` | `EstaActivo`; restricción de unicidad |
+| `EstadoCliente` | Sin cambios de fondo | `EstaActivo`; se agrega `Orden` |
+| `TransicionEstado` | No existía | Nueva |
+| `Fenotipo` | `Descripcion`, `Activo` | Se agregan `Codigo`, umbrales, `PuntajeMax` y textos de resultado |
+| `Accion` | Sin código | Se agregan `Codigo` y `Orden`; catálogo completo de 12 acciones |
+| `HistorialActividad` | `ClienteId`, `FechaProgamada`, `Realizada` | Se divide en `HistorialAccion` (con `AccionId`, `FechaProgramada`, `FechaRealizada`, `AdministradorId`) y `RegistroActividad` (auditoría) |
+| `Administrador` | `Nombre`, `Email`, `Activo` | `EstaActivo`; se agrega `Titulo` |
+| Preguntas (test EFCA) | "Completar" | `Pregunta`, `TestEfca`, `Consentimiento`, `RespuestaTest` (eliminada en la V5.0), `ResultadoFenotipo` |
+| `Pago` | No existía | Nueva (eliminada en la V5.0) |
+| Ortografía | `FechaProgamada`, `Bolean`, `KF` | Corregidas |
