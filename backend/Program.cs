@@ -1,5 +1,8 @@
+using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using WellnessNutricion.Api.Controllers;
 using WellnessNutricion.Api.Data;
+using WellnessNutricion.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,26 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddControllers();
+
+// Test EFCA: guardado y vigencia del token de acceso (spec 01 y 02).
+builder.Services.AddScoped<RegistroTestEfca>();
+builder.Services.Configure<OpcionesTokenAcceso>(
+    builder.Configuration.GetSection(OpcionesTokenAcceso.Seccion));
+
+// Protección contra envíos automatizados del test (spec 02, seguridad):
+// hasta 10 envíos cada 10 minutos por dirección IP.
+builder.Services.AddRateLimiter(opciones =>
+{
+    opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    opciones.AddPolicy(TestEfcaController.PoliticaEnvio, contexto =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(10),
+            }));
+});
 
 var app = builder.Build();
 
@@ -64,6 +87,8 @@ app.MapGet("/db-test", async (ApplicationDbContext db) =>
         ? "Conexión con PostgreSQL OK 🐘"
         : "No se pudo conectar con PostgreSQL";
 });
+
+app.UseRateLimiter();
 
 app.MapControllers();
 app.Run();

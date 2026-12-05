@@ -1,0 +1,278 @@
+/* Pantalla de resultado del test EFCA, basada en el prototipo test_efca.html. */
+
+.resultado-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 72px 48px;
+  background: var(--sage-dark);
+  text-align: center;
+}
+
+.resultado-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 30%, rgba(201, 168, 76, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.resultado-antetitulo {
+  margin-bottom: 12px;
+  font-size: 0.7rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--gold-light);
+}
+
+.resultado-intro {
+  margin-bottom: 8px;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.resultado-nombre {
+  margin-bottom: 16px;
+  font-family: var(--font-serif);
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-weight: 300;
+  line-height: 1.1;
+  color: #fff;
+}
+
+.resultado-nombre em {
+  font-style: italic;
+  color: var(--gold-light);
+}
+
+.resultado-nivel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 24px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 0.78rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.nivel-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.resultado-cuerpo {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+}
+
+/* ── Tarjetas ── */
+.tarjeta {
+  margin-bottom: 24px;
+  padding: 36px 40px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.tarjeta h2 {
+  margin-bottom: 20px;
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.tarjeta-texto {
+  font-size: 0.93rem;
+  line-height: 1.8;
+  color: var(--mid-gray);
+}
+
+.tarjeta-crema {
+  background: var(--cream);
+}
+
+.tarjeta-verde {
+  border: none;
+  background: var(--sage-dark);
+  text-align: center;
+}
+
+.tarjeta-verde h2 {
+  font-size: 1.8rem;
+  font-weight: 300;
+  color: #fff;
+}
+
+.tarjeta-verde p {
+  margin-bottom: 24px;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.tarjeta-verde strong {
+  color: #fff;
+}
+
+.tarjeta-icono {
+  display: block;
+  margin-bottom: 16px;
+  font-size: 2.5rem;
+}
+
+.correo-registrado {
+  display: inline-block;
+  max-width: 100%;
+  padding: 14px 24px;
+  overflow-wrap: anywhere;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+  color: var(--gold-light);
+}
+
+/* ── Barras de puntaje ── */
+.puntajes {
+  list-style: none;
+}
+
+.puntaje + .puntaje {
+  margin-top: 20px;
+}
+
+.puntaje-encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 8px;
+}
+
+.puntaje-nombre {
+  font-size: 0.82rem;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+.puntaje-valores {
+  font-size: 0.78rem;
+  color: var(--mid-gray);
+}
+
+.puntaje-nivel {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+
+.puntaje-nivel.bajo {
+  color: var(--sage-dark);
+}
+
+.puntaje-nivel.medio {
+  color: #8a6d1f;
+}
+
+.puntaje-nivel.alto {
+  color: #a4502a;
+}
+
+.puntaje-pista {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(122, 143, 114, 0.15);
+}
+
+.puntaje-relleno {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease 0.3s;
+}
+
+.puntaje-relleno.bajo {
+  background: var(--sage-light);
+}
+
+.puntaje-relleno.medio {
+  background: var(--gold);
+}
+
+.puntaje-relleno.alto {
+  background: var(--terracotta);
+}
+
+/* ── Próximos pasos ── */
+.pasos {
+  list-style: none;
+}
+
+.pasos li {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.pasos li + li {
+  margin-top: 20px;
+}
+
+.paso-numero {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--terracotta);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #fff;
+}
+
+.paso-titulo {
+  margin-bottom: 4px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.paso-texto {
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--mid-gray);
+}
+
+.boton-ancho {
+  display: flex;
+  width: 100%;
+  margin-top: 28px;
+  padding: 16px 24px;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .resultado-hero {
+    padding: 48px 20px;
+  }
+
+  .resultado-cuerpo {
+    padding: 32px 16px 60px;
+  }
+
+  .tarjeta {
+    padding: 24px 20px;
+  }
+}
