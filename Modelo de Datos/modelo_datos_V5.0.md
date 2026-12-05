@@ -13,6 +13,7 @@
 - **`Cliente.Email` y `Cliente.Telefono` pasan a ser obligatorios** en todas las altas (test, elección de plan y Portal). `Email` es único.
 - **Acceso del cliente por enlace:** se agregan `Cliente.TokenAcceso` y `Cliente.TokenVenceEn` para identificar a la persona en la pantalla de resultado y en la de elección de plan sin usar su `Id`.
 - **Elección de plan:** la pantalla de elección de plan (spec 01) reemplaza a `checkout.html`; se agrega la regla 4.7 (alta o vinculación desde la elección de plan, con su texto de auditoría) y se aclara que la elección de plan sí actualiza `PlanId` si el cliente todavía no pagó.
+- **Formato del teléfono:** `Telefono` se guarda normalizado en formato internacional E.164 (ej. `+5493428999567`); se agrega la regla 4.8 con la carga, la limpieza y la validación.
 - Se actualizan las reglas 4.5 y 4.6 y se agregan las notas 22 y 23.
 
 **Cambios de la V4.0 respecto de la V3.0** (se mantienen; detalle en 6.2):
@@ -94,7 +95,7 @@ Representa a una persona en cualquier punto de su recorrido: desde que hace el t
 | `Id` | PK | SÍ | |
 | `Nombre` | varchar(150) | SÍ | "Nombre y apellido" |
 | `Email` | varchar(150) | SÍ | Único. Se valida el formato. Obligatorio en todas las altas: test, elección de plan y Portal (ver nota 1) |
-| `Telefono` | varchar(30) | SÍ | "WhatsApp / Teléfono". Obligatorio en todas las altas. Texto libre (ej. `3428999567`, `+54 9 11 1234-5678`); el formato exacto a validar queda por definir (ver nota 1) |
+| `Telefono` | varchar(16) | SÍ | "WhatsApp / Teléfono". Obligatorio en todas las altas. Se guarda **normalizado en formato E.164** con el 9 de celular: `+549` + código de área + número, 14 caracteres en total (ej. `+5493428999567`). Se carga en dos campos y se valida según la regla 4.8 |
 | `FechaNacimiento` | date | NO | Dato del test EFCA. La edad se calcula a partir de esta fecha. Si se informa, debe corresponder a una persona de 18 años o más |
 | `ObjetivoId` | FK | NO | → `Objetivo`. "¿Cuál es tu objetivo principal?" del test EFCA |
 | `FenotipoId` | FK | NO | → `Fenotipo`. Nulo = "Sin evaluar". Se completa con el resultado del test o a mano desde el Portal |
@@ -519,11 +520,27 @@ Los textos `TextoBajo`, `TextoMedio` y `TextoAlto` de cada fenotipo son los de l
 3. **Registro del plan:** si `PagoRecibido = false`, se guarda `Cliente.PlanId` con el plan elegido (reemplaza al anterior, si había) y se registra en `RegistroActividad` (ej. "Plan: Sin definir → Completo", sin `AdministradorId`). Si `PagoRecibido = true`, el plan **no** se cambia desde la web: se informa que el cambio se gestiona con el equipo.
 4. Se muestran el precio del plan con su moneda (`Plan.Precio` + `Plan.Moneda`, o "Consultar" si `Precio` es nulo) y las instrucciones de pago manual.
 
+## 4.8 Formato del teléfono
+
+Aplica a todas las pantallas donde se carga o edita el teléfono: test EFCA, elección de plan sin test, alta y edición en el Portal.
+
+1. **Carga en dos campos**, con el prefijo `+54` fijo a la vista:
+   - **Código de área (sin 0)**, ej. `342`, `11`, `3464`.
+   - **Número (sin 15)**, ej. `8999567`.
+   Ambos con `type="tel"` e `inputmode="numeric"` para mostrar el teclado numérico en el celular.
+2. **Limpieza automática** antes de validar: se quitan espacios, guiones, puntos y paréntesis; se quita el `0` inicial del código de área; si el número tiene dos dígitos de más y empieza con `15`, se quita el `15`.
+3. **Validación:** solo dígitos; código de área de 2 a 4 dígitos; **código de área + número = 10 dígitos**. Si no se cumple, se muestra "Revisá el código de área y el número (sin 0 ni 15)" y no se guarda.
+4. **Se asume celular (WhatsApp):** se guarda como `+549` + código de área + número. Ej.: `342` + `8999567` ⇒ `+5493428999567`.
+5. **Doble validación:** en el navegador (`libphonenumber-js`) y otra vez en el servidor (`libphonenumber-csharp`), que es la que decide.
+6. **Visualización:** en pantallas se muestra legible (`342 899-9567`), y en el Portal el teléfono abre WhatsApp con `https://wa.me/5493428999567`.
+7. **Edición:** al editar, el valor guardado se vuelve a separar en código de área y número.
+8. **Comparación:** como se guarda normalizado, dos cargas del mismo número escritas distinto quedan iguales; la auditoría solo registra un cambio de teléfono si cambia el valor normalizado.
+
 ---
 
 # 5. Notas y decisiones abiertas
 
-1. **Email y teléfono obligatorios (decidido).** `Email` y `Telefono` son obligatorios en todas las altas (test, elección de plan sin test y Portal), y `Email` es único. Los prototipos hoy no lo exigen: en el test el teléfono es opcional y en el Portal solo se exige el nombre; ambos deben ajustarse. Queda por definir el formato de teléfono a validar (solo dígitos, código de área, etc.).
+1. **Email y teléfono obligatorios (decidido).** `Email` y `Telefono` son obligatorios en todas las altas (test, elección de plan sin test y Portal), y `Email` es único. Los prototipos hoy no lo exigen: en el test el teléfono es opcional y en el Portal solo se exige el nombre; ambos deben ajustarse. El formato del teléfono quedó definido en la regla 4.8 (E.164, dos campos, se asume celular). Queda abierto si hace falta distinguir teléfonos fijos (sin WhatsApp): hoy un fijo se guardaría igual, con el 9, y habría que agregar una marca "Es celular / WhatsApp".
 2. **Unicidad / duplicados (decidido).** El Email identifica a la persona. Cuando alguien completa el test o elige plan desde la web con un Email que ya existe, se vincula al `Cliente` existente (no se crea uno nuevo) y se **actualizan** sus datos con los recién ingresados: `Nombre`, `Telefono` y, si se informaron, `FechaNacimiento` y `ObjetivoId`; un campo opcional que viene vacío no borra el valor guardado. Nunca se modifican por esta vía `EstadoId`, `PagoRecibido`, `FechaPago`, `Observacion` ni `Origen`. `PlanId` no cambia al repetir el test, pero **sí** cambia cuando la persona elige un plan y todavía no pagó (regla 4.7). Si es un test, se agrega un nuevo `TestEfca` y `FenotipoId` pasa a ser el del último test. Cada dato que cambia queda en `RegistroActividad` (valor anterior → nuevo).
 3. **Registro del pago (decidido).** El pago se registra únicamente con `Cliente.PagoRecibido` y `Cliente.FechaPago`; se eliminó la tabla `Pago`. Consecuencias: no se guardan monto, comprobante, medio de pago ni plan pagado, y hay un solo pago por cliente. Quién marcó o desmarcó el pago y cuándo queda en `RegistroActividad`. Si en una etapa futura se necesita conciliación, cuotas o comprobantes, se reincorpora una tabla de pagos.
 4. **PlanDetallePlan (N:M) vs DetallePlan 1:N.** Se respeta la estructura de la V2.0 (tabla intermedia). Si cada detalle pertenece a un solo plan, se puede simplificar a `DetallePlan.PlanId` y eliminar `PlanDetallePlan`.
@@ -564,7 +581,8 @@ Los textos `TextoBajo`, `TextoMedio` y `TextoAlto` de cada fenotipo son los de l
 | `Cliente` | Sin acceso por enlace | Se agregan `TokenAcceso` y `TokenVenceEn` (nota 23) |
 | `Plan.Codigo` | Parámetro de `checkout.html?plan=` | Parámetro `plan` de los enlaces a la pantalla de elección de plan |
 | Cliente que repite el test | Sin definir | Se vincula al cliente existente por Email y se actualizan sus datos (regla 4.6 y nota 2) |
-| Reglas | 4.1 a 4.6 | Se actualizan 4.5 y 4.6; se agrega 4.7 (alta o vinculación desde la elección de plan) |
+| `Cliente.Telefono` | varchar(30), texto libre | varchar(16), normalizado en E.164 (regla 4.8) |
+| Reglas | 4.1 a 4.6 | Se actualizan 4.5 y 4.6; se agregan 4.7 (alta o vinculación desde la elección de plan) y 4.8 (formato del teléfono) |
 | Notas | 1 a 21 | 1, 2, 3, 13, 18 y 20 pasan a decisión tomada; se agregan 22 y 23 |
 
 ## 6.2 V4.0 respecto de la V3.0
