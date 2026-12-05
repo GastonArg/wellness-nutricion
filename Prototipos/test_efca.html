@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Test EFCA – Conocé tu Fenotipo Alimentario · Wellness Nutrición</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #F5F0E8;
+    --warm-white: #FDFAF5;
+    --sage: #7A8F72;
+    --sage-light: #A8BAA0;
+    --sage-dark: #4A6142;
+    --terracotta: #C4714A;
+    --charcoal: #2C2C2A;
+    --mid-gray: #6B6B67;
+    --gold: #C9A84C;
+    --gold-light: #E8D090;
+    --border: rgba(122,143,114,0.2);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--warm-white);
+    color: var(--charcoal);
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: rgba(253,250,245,.96);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 48px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 50;
+  }
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--sage-dark); text-decoration: none;
+  }
+  .logo span { color: var(--terracotta); font-style: italic; }
+  .back-link {
+    font-size: .75rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--mid-gray); text-decoration: none;
+    display: flex; align-items: center; gap: 8px;
+    transition: color .2s;
+  }
+  .back-link:hover { color: var(--sage-dark); }
+
+  /* ── INTRO ── */
+  .intro {
+    background: var(--sage-dark);
+    padding: 72px 48px 60px;
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .intro::before {
+    content: '';
+    position: absolute; top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,168,76,.1) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .intro-eyebrow {
+    font-size: .7rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--gold-light); margin-bottom: 16px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+  }
+  .intro-eyebrow::before, .intro-eyebrow::after {
+    content: ''; display: block; width: 28px; height: 1px; background: var(--gold-light);
+  }
+  .intro h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.8rem);
+    font-weight: 300; color: #fff; line-height: 1.1; margin-bottom: 16px;
+  }
+  .intro h1 em { font-style: italic; color: var(--gold-light); }
+  .intro p {
+    font-size: .95rem; color: rgba(255,255,255,.7); line-height: 1.8;
+    max-width: 560px; margin: 0 auto 36px;
+  }
+  .intro-chips {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+  }
+  .chip {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 20px; padding: 8px 20px;
+    font-size: .75rem; color: rgba(255,255,255,.75); letter-spacing: 1px;
+  }
+
+  /* ── PROGRESS ── */
+  .progress-bar-wrap {
+    background: var(--cream); padding: 0;
+    position: sticky; top: 65px; z-index: 40;
+    border-bottom: 1px solid var(--border);
+  }
+  .progress-inner {
+    max-width: 760px; margin: 0 auto;
+    padding: 14px 24px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .progress-label { font-size: .72rem; letter-spacing: 1.5px; text-transform: uppercase; color: var(--mid-gray); white-space: nowrap; }
+  .progress-track {
+    flex: 1; height: 4px; background: rgba(122,143,114,.2); border-radius: 4px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: var(--terracotta);
+    border-radius: 4px; transition: width .4s ease;
+  }
+  .progress-count { font-size: .78rem; font-weight: 500; color: var(--sage-dark); white-space: nowrap; }
+
+  /* ── MAIN FORM ── */
+  #test-form { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  /* ── QUESTION CARD ── */
+  .question-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 36px 40px; margin-bottom: 20px;
+    transition: border-color .25s, box-shadow .25s;
+    animation: fadeUp .35s ease both;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .question-card:focus-within {
+    border-color: var(--sage-light);
+    box-shadow: 0 4px 20px rgba(122,143,114,.1);
+  }
+  .question-card.answered { border-color: var(--sage); }
+  .q-header { display: flex; gap: 16px; align-items: flex-start; margin-bottom: 28px; }
+  .q-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem; font-weight: 300; color: var(--sage-light);
+    line-height: 1; flex-shrink: 0; min-width: 32px;
+  }
+  .q-text { font-size: .97rem; line-height: 1.6; color: var(--charcoal); padding-top: 4px; }
+  .q-options {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+  }
+  .q-option input[type="radio"] { display: none; }
+  .q-option label {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 14px 8px; border-radius: 4px; cursor: pointer;
+    border: 1.5px solid var(--border); transition: all .2s;
+    text-align: center;
+  }
+  .q-option label:hover { border-color: var(--sage-light); background: var(--cream); }
+  .q-option input:checked + label {
+    border-color: var(--sage-dark); background: var(--sage-dark); color: #fff;
+  }
+  .option-dot {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 2px solid currentColor; display: flex; align-items: center; justify-content: center;
+    font-size: .7rem; font-weight: 600; transition: all .2s;
+  }
+  .q-option input:checked + label .option-dot {
+    background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.6);
+  }
+  .option-text { font-size: .72rem; line-height: 1.3; font-weight: 500; letter-spacing: .5px; }
+
+  /* ── DATOS PERSONALES ── */
+  .datos-section {
+    background: var(--cream); border: 1px solid var(--border); border-radius: 6px;
+    padding: 40px; margin-bottom: 20px;
+  }
+  .datos-section h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem; font-weight: 300; color: var(--charcoal); margin-bottom: 8px;
+  }
+  .datos-section p { font-size: .85rem; color: var(--mid-gray); margin-bottom: 28px; line-height: 1.6; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+  .form-group label {
+    font-size: .72rem; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--sage-dark); font-weight: 500;
+  }
+  .form-group input, .form-group select {
+    padding: 12px 16px; border: 1.5px solid var(--border); border-radius: 3px;
+    font-family: 'DM Sans', sans-serif; font-size: .9rem; color: var(--charcoal);
+    background: #fff; transition: border-color .2s; outline: none;
+    -webkit-appearance: none;
+  }
+  .form-group input:focus, .form-group select:focus { border-color: var(--sage); }
+  .privacy-note {
+    font-size: .75rem; color: var(--mid-gray); margin-top: 16px;
+    display: flex; gap: 8px; align-items: flex-start; line-height: 1.5;
+  }
+
+  /* ── SUBMIT BTN ── */
+  .submit-wrap { text-align: center; margin-top: 36px; }
+  .btn-submit {
+    background: var(--terracotta); color: #fff;
+    padding: 18px 56px; border: none; border-radius: 2px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: .85rem; font-weight: 500; letter-spacing: 2px; text-transform: uppercase;
+    transition: all .25s; display: inline-flex; align-items: center; gap: 12px;
+  }
+  .btn-submit:hover { background: var(--sage-dark); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(74,97,66,.25); }
+  .btn-submit:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+  .submit-note { font-size: .78rem; color: var(--mid-gray); margin-top: 12px; }
+
+  /* ── VALIDATION MSG ── */
+  .validation-msg {
+    background: #fff3cd; border: 1px solid #ffc107; border-radius: 4px;
+    padding: 14px 20px; font-size: .87rem; color: #7c5c00;
+    display: none; margin-top: 16px; text-align: center;
+  }
+
+  /* ── RESULTADO ── */
+  #resultado { display: none; }
+  .resultado-hero {
+    background: var(--sage-dark); padding: 72px 48px; text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .resultado-hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 30%, rgba(201,168,76,.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .res-eyebrow {
+    font-size: .7rem; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--gold-light); margin-bottom: 12px;
+  }
+  .res-congrats {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; font-weight: 300; color: rgba(255,255,255,.7); margin-bottom: 8px;
+  }
+  .res-fenotipo-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.4rem, 5vw, 4.5rem);
+    font-weight: 300; color: #fff; line-height: 1.1; margin-bottom: 16px;
+  }
+  .res-fenotipo-name em { font-style: italic; color: var(--gold-light); }
+  .res-nivel {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2);
+    border-radius: 20px; padding: 8px 24px;
+    font-size: .78rem; letter-spacing: 1.5px; text-transform: uppercase; color: rgba(255,255,255,.8);
+  }
+  .nivel-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); }
+
+  /* ── RESULTADO BODY ── */
+  .resultado-body { max-width: 760px; margin: 0 auto; padding: 48px 24px 80px; }
+
+  .res-desc-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 6px;
+    padding: 36px 40px; margin-bottom: 24px;
+  }
+  .res-desc-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; color: var(--charcoal); margin-bottom: 16px;
+    padding-bottom: 16px; border-bottom: 1px solid var(--border);
+  }
+  .res-desc { font-size: .93rem; line-height: 1.8; color: var(--mid-gray); }
+
+  /* ── BARRAS DE FENOTIPOS ── */
+  .scores-card {
+    background: var(--cream); border: 1px solid var(--border); border-radius: 6px;
+    padding: 36px 40px; margin-bottom: 24px;
+  }
+  .scores-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; color: var(--charcoal); margin-bottom: 24px;
+  }
+  .score-row { margin-bottom: 20px; }
+  .score-row:last-child { margin-bottom: 0; }
+  .score-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .score-name { font-size: .82rem; font-weight: 500; color: var(--charcoal); letter-spacing: .5px; }
+  .score-values { font-size: .78rem; color: var(--mid-gray); }
+  .score-track { height: 8px; background: rgba(122,143,114,.15); border-radius: 4px; overflow: hidden; }
+  .score-fill { height: 100%; border-radius: 4px; transition: width 1s ease .3s; width: 0%; }
+  .score-fill.bajo { background: var(--sage-light); }
+  .score-fill.medio { background: var(--gold); }
+  .score-fill.alto { background: var(--terracotta); }
+  .score-nivel { font-size: .68rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; }
+  .score-nivel.bajo { color: var(--sage); }
+  .score-nivel.medio { color: var(--gold); }
+  .score-nivel.alto { color: var(--terracotta); }
+
+  /* ── EMAIL CONFIRMATION ── */
+  .email-card {
+    background: var(--sage-dark); border-radius: 6px;
+    padding: 40px; text-align: center; margin-bottom: 24px;
+  }
+  .email-icon { font-size: 2.5rem; margin-bottom: 16px; display: block; }
+  .email-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.8rem; font-weight: 300; color: #fff; margin-bottom: 12px;
+  }
+  .email-card p { font-size: .9rem; color: rgba(255,255,255,.7); line-height: 1.7; margin-bottom: 24px; }
+  .email-display {
+    background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15);
+    border-radius: 3px; padding: 14px 24px; display: inline-block;
+    font-size: 1rem; color: var(--gold-light); font-weight: 500; letter-spacing: .5px;
+  }
+
+  /* ── PRÓXIMOS PASOS ── */
+  .pasos-card { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 36px 40px; }
+  .pasos-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; color: var(--charcoal); margin-bottom: 24px;
+  }
+  .paso { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px; }
+  .paso:last-child { margin-bottom: 0; }
+  .paso-num {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: var(--terracotta); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .78rem; font-weight: 700; flex-shrink: 0;
+  }
+  .paso-body {}
+  .paso-title { font-size: .88rem; font-weight: 500; color: var(--charcoal); margin-bottom: 4px; }
+  .paso-text { font-size: .82rem; color: var(--mid-gray); line-height: 1.6; }
+  .btn-checkout {
+    display: block; background: var(--terracotta); color: #fff;
+    padding: 16px 24px; text-align: center; border-radius: 2px; text-decoration: none;
+    font-size: .85rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
+    margin-top: 28px; transition: all .25s;
+  }
+  .btn-checkout:hover { background: var(--sage-dark); transform: translateY(-2px); }
+
+
+  /* ── CONSENTIMIENTO INFORMADO ── */
+  .consentimiento-section {
+    background: #fff; border: 2px solid var(--sage-light); border-radius: 6px;
+    padding: 36px 40px; margin-bottom: 20px;
+  }
+  .consentimiento-header { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 24px; }
+  .consentimiento-icon { font-size: 2rem; flex-shrink: 0; line-height: 1; }
+  .consentimiento-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem; font-weight: 400; color: var(--charcoal); margin-bottom: 4px;
+  }
+  .consentimiento-subtitle { font-size: .78rem; color: var(--mid-gray); }
+  .consentimiento-toggle {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    padding: 14px 20px; border: 1.5px solid var(--border); border-radius: 4px;
+    background: var(--cream); cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: .85rem; font-weight: 500;
+    color: var(--sage-dark); transition: all .2s; gap: 12px;
+  }
+  .consentimiento-toggle:hover { border-color: var(--sage); background: #eef3ec; }
+  .toggle-icon { font-size: .75rem; transition: transform .3s; flex-shrink: 0; }
+  .toggle-icon.open { transform: rotate(180deg); }
+  .consentimiento-body { max-height: 0; overflow: hidden; transition: max-height .5s ease, padding .3s; }
+  .consentimiento-body.open { max-height: 2000px; padding-top: 24px; }
+  .consentimiento-bloque { display: flex; gap: 16px; align-items: flex-start; padding: 20px 0; border-bottom: 1px solid var(--border); }
+  .consentimiento-bloque:last-of-type { border-bottom: none; }
+  .bloque-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--sage-dark); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .75rem; font-weight: 700; flex-shrink: 0; margin-top: 2px;
+  }
+  .bloque-titulo { font-size: .78rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--sage-dark); margin-bottom: 8px; }
+  .bloque-texto { font-size: .87rem; line-height: 1.75; color: var(--mid-gray); }
+  .consentimiento-firmas { display: flex; gap: 32px; margin-top: 24px; padding: 20px 0 4px; border-top: 1px dashed var(--border); flex-wrap: wrap; }
+  .firma-nombre { font-size: .88rem; font-weight: 500; color: var(--charcoal); margin-bottom: 2px; }
+  .firma-cargo { font-size: .75rem; color: var(--sage); }
+  .consentimiento-check-wrap { margin-top: 24px; padding-top: 20px; border-top: 2px solid var(--sage-light); }
+  .consentimiento-check-label { display: flex; gap: 14px; align-items: flex-start; cursor: pointer; }
+  .consentimiento-check-label input[type="checkbox"] { display: none; }
+  .custom-check {
+    width: 22px; height: 22px; border-radius: 3px; flex-shrink: 0; margin-top: 2px;
+    border: 2px solid var(--sage-light); background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    transition: all .2s;
+  }
+  .consentimiento-check-label input:checked + .custom-check {
+    background: var(--sage-dark); border-color: var(--sage-dark);
+  }
+  .consentimiento-check-label input:checked + .custom-check::after { content: '✓'; color: #fff; font-weight: 700; font-size: .9rem; }
+  .check-text { font-size: .87rem; line-height: 1.65; color: var(--charcoal); }
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    header { padding: 16px 20px; }
+    .intro { padding: 48px 20px 40px; }
+    #test-form { padding: 32px 16px 60px; }
+    .question-card { padding: 24px 20px; }
+    .q-options { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+    .q-option label { padding: 10px 4px; }
+    .option-text { font-size: .62rem; }
+    .form-grid { grid-template-columns: 1fr; }
+    .datos-section, .scores-card, .res-desc-card, .pasos-card { padding: 24px 20px; }
+    .resultado-hero { padding: 48px 20px; }
+    .resultado-body { padding: 32px 16px 60px; }
+    .email-card { padding: 28px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <a href="wellness_nutricion_landing_v2.html" class="logo">Wellness <span>Nutrición</span></a>
+  <a href="wellness_nutricion_landing_v2.html" class="back-link">← Volver al programa</a>
+</header>
+
+<!-- INTRO -->
+<div class="intro">
+  <div class="intro-eyebrow">Módulo 1 · Evaluación inicial</div>
+  <h1>Test <em>EFCA</em></h1>
+  <p>Escala de Fenotipo de Comportamiento Alimentario. Respondé 16 preguntas cortas y descubrí cuál es tu patrón alimentario predominante.</p>
+  <div class="intro-chips">
+    <div class="chip">📋 16 preguntas</div>
+    <div class="chip">⏱ 3 a 5 minutos</div>
+    <div class="chip">✉️ Resultado por mail</div>
+    <div class="chip">🔒 Datos confidenciales</div>
+  </div>
+</div>
+
+<!-- BARRA DE PROGRESO -->
+<div class="progress-bar-wrap">
+  <div class="progress-inner">
+    <span class="progress-label">Tu progreso</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="progress-count" id="progressCount">0 / 16</span>
+  </div>
+</div>
+
+<!-- FORMULARIO DEL TEST -->
+<div id="test-form">
+
+  <!-- Preguntas -->
+  <div id="preguntas-wrap"></div>
+
+  <!-- Datos personales -->
+  <div class="datos-section">
+    <h3>Tus datos de contacto</h3>
+    <p>Completá tus datos para recibir el resultado y tu programa personalizado de 4 semanas en tu correo electrónico. Toda la información es confidencial y de uso exclusivo del programa.</p>
+    <div class="form-grid">
+      <div class="form-group">
+        <label for="nombre">Nombre y apellido *</label>
+        <input type="text" id="nombre" placeholder="Ej: María García" autocomplete="name">
+      </div>
+      <div class="form-group">
+        <label for="email">Correo electrónico *</label>
+        <input type="email" id="email" placeholder="tu@email.com" autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label for="edad">Edad</label>
+        <input type="number" id="edad" placeholder="Ej: 32" min="18" max="99">
+      </div>
+      <div class="form-group">
+        <label for="telefono">WhatsApp / Teléfono</label>
+        <input type="tel" id="telefono" placeholder="Ej: +54 9 11 1234-5678" autocomplete="tel">
+      </div>
+      <div class="form-group full">
+        <label for="objetivo">¿Cuál es tu objetivo principal?</label>
+        <select id="objetivo">
+          <option value="">Seleccioná una opción</option>
+          <option value="mejorar_relacion">Mejorar mi relación con la comida</option>
+          <option value="reducir_ansiedad">Reducir la ansiedad al comer</option>
+          <option value="habitos_saludables">Incorporar hábitos saludables</option>
+          <option value="bajar_peso">Acompañar un proceso de bajada de peso</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+    </div>
+    <p class="privacy-note">🔒 Tus datos son confidenciales y de uso exclusivo del programa. No se comparten con terceros.</p>
+  </div>
+
+  <!-- CONSENTIMIENTO INFORMADO -->
+  <div class="consentimiento-section">
+    <div class="consentimiento-header">
+      <div class="consentimiento-icon">📄</div>
+      <div>
+        <h3 class="consentimiento-title">Consentimiento Informado</h3>
+        <p class="consentimiento-subtitle">Programa Virtual de Alimentación Consciente · Lectura requerida antes de continuar</p>
+      </div>
+    </div>
+
+    <button class="consentimiento-toggle" onclick="toggleConsentimiento()" id="toggleBtn" type="button">
+      <span id="toggleTxt">Leer el consentimiento completo</span>
+      <span class="toggle-icon" id="toggleIcon">▼</span>
+    </button>
+
+    <div class="consentimiento-body" id="consentimientoBody">
+
+      <div class="consentimiento-bloque">
+        <div class="bloque-num">1</div>
+        <div>
+          <div class="bloque-titulo">Objetivo del programa</div>
+          <p class="bloque-texto">El presente programa tiene como finalidad brindar educación, acompañamiento y estrategias prácticas de alimentación consciente a población adulta sana, promoviendo hábitos alimentarios más equilibrados y una mejor relación con la comida. <strong>No reemplaza la atención médica ni nutricional personalizada en caso de enfermedad.</strong></p>
+        </div>
+      </div>
+
+      <div class="consentimiento-bloque">
+        <div class="bloque-num">2</div>
+        <div>
+          <div class="bloque-titulo">Modalidad</div>
+          <p class="bloque-texto">El programa se desarrollará en formato virtual, autogestionado, mediante materiales digitales enviados por correo electrónico con frecuencia semanal para desarrollarse en un período de 4 semanas. Incluye herramientas de educación alimentaria, recomendaciones nutricionales, recetarios, lista de compras, ejercicios prácticos y técnicas de mindfulness. La participación es voluntaria, pudiendo el/la participante retirarse en cualquier momento sin consecuencias.</p>
+        </div>
+      </div>
+
+      <div class="consentimiento-bloque">
+        <div class="bloque-num">3</div>
+        <div>
+          <div class="bloque-titulo">Alcances y limitaciones</div>
+          <p class="bloque-texto">Dirigido exclusivamente a personas adultas sanas. No está destinado a personas con enfermedades diagnosticadas (ej. diabetes, enfermedad renal, cáncer, trastornos de la conducta alimentaria, etc.) sin supervisión médica y nutricional específica. El/la profesional a cargo no realiza diagnóstico médico ni indica tratamientos farmacológicos.</p>
+        </div>
+      </div>
+
+      <div class="consentimiento-bloque">
+        <div class="bloque-num">4</div>
+        <div>
+          <div class="bloque-titulo">Confidencialidad y protección de datos</div>
+          <p class="bloque-texto">Toda la información personal compartida será tratada con confidencialidad y respeto a la privacidad, conforme a la Ley de Protección de Datos Personales N° 25.326 (Argentina) o normativa equivalente en el país de residencia. Los datos recolectados se utilizarán únicamente para fines relacionados con el programa y no serán compartidos con terceros sin consentimiento expreso.</p>
+        </div>
+      </div>
+
+      <div class="consentimiento-bloque">
+        <div class="bloque-num">5</div>
+        <div>
+          <div class="bloque-titulo">Riesgos y beneficios</div>
+          <p class="bloque-texto"><strong>Beneficios:</strong> aprendizaje de herramientas para mejorar la relación con la alimentación según tu fenotipo de comportamiento alimentario, mayor conciencia en la elección y registro de los alimentos, con la finalidad de lograr hábitos alimentarios saludables y sostenibles.<br><br><strong>Riesgos:</strong> malestar emocional leve al explorar experiencias personales con la comida o frustración ante cambios de hábitos.</p>
+        </div>
+      </div>
+
+      <div class="consentimiento-firmas">
+        <div class="firma-item">
+          <div class="firma-nombre">Lic. Alurralde Ana Sofía</div>
+          <div class="firma-cargo">Licenciada en Nutrición · MP 1440/2</div>
+        </div>
+        <div class="firma-item">
+          <div class="firma-nombre">Lic. Marilina Borras</div>
+          <div class="firma-cargo">Licenciada en Nutrición · MP 1512/2</div>
+        </div>
+      </div>
+
+    </div><!-- /consentimiento-body -->
+
+    <!-- Checkbox de aceptación -->
+    <div class="consentimiento-check-wrap">
+      <label class="consentimiento-check-label" for="checkConsentimiento">
+        <input type="checkbox" id="checkConsentimiento" onchange="onCheckConsentimiento()">
+        <span class="custom-check"></span>
+        <span class="check-text">He leído y comprendido el consentimiento informado. Declaro ser mayor de 18 años, ser una persona adulta sana y acepto participar de forma voluntaria en el Programa Virtual de Alimentación Consciente. Autorizo el uso de mis datos de manera confidencial y exclusivamente para el desarrollo del programa.</span>
+      </label>
+    </div>
+
+  </div><!-- /consentimiento-section -->
+
+  <!-- Validación -->
+  <div class="validation-msg" id="validationMsg"></div>
+
+  <!-- Enviar -->
+  <div class="submit-wrap">
+    <button class="btn-submit" id="btnSubmit" onclick="calcularResultado()" disabled>
+      Ver mi fenotipo
+      <span>→</span>
+    </button>
+    <p class="submit-note" id="submitNote" style="color:var(--terracotta);font-weight:500;">Aceptá el consentimiento informado para continuar.</p>
+  </div>
+
+</div>
+
+<!-- RESULTADO -->
+<div id="resultado">
+  <div class="resultado-hero">
+    <div class="res-eyebrow">Tu resultado · Escala EFCA</div>
+    <div class="res-congrats">Tu fenotipo alimentario predominante es</div>
+    <div class="res-fenotipo-name" id="resNombre"></div>
+    <div class="res-nivel">
+      <span class="nivel-dot"></span>
+      <span id="resNivelLabel"></span>
+    </div>
+  </div>
+
+  <div class="resultado-body">
+
+    <!-- Descripción del fenotipo -->
+    <div class="res-desc-card">
+      <h3 id="resDescTitulo">¿Qué significa esto?</h3>
+      <p class="res-desc" id="resDescTexto"></p>
+    </div>
+
+    <!-- Barras de puntaje -->
+    <div class="scores-card">
+      <h3>Tus puntajes por fenotipo</h3>
+      <div id="scoresBars"></div>
+    </div>
+
+    <!-- Email enviado -->
+    <div class="email-card">
+      <span class="email-icon">✉️</span>
+      <h3>¡Tu programa está en camino!</h3>
+      <p>En las próximas <strong>24–48 horas hábiles</strong> recibirás en tu correo el programa completo de 4 semanas personalizado para tu fenotipo <strong id="resNombreEmail"></strong>, preparado por las Lic. Alurralde y Lic. Borras.</p>
+      <div class="email-display" id="resEmailDisplay"></div>
+    </div>
+
+    <!-- Próximos pasos -->
+    <div class="pasos-card">
+      <h3>Próximos pasos</h3>
+      <div class="paso">
+        <div class="paso-num">1</div>
+        <div class="paso-body">
+          <div class="paso-title">Confirmá tu pago</div>
+          <div class="paso-text">El test es gratuito. Para recibir el programa de 4 semanas, elegí el plan que mejor te acompaña y completá el pago. Tenés 3 opciones: Esencial, Completo con acompañamiento o VIP con consulta 1:1.</div>
+        </div>
+      </div>
+      <div class="paso">
+        <div class="paso-num">2</div>
+        <div class="paso-body">
+          <div class="paso-title">Recibís tu programa personalizado</div>
+          <div class="paso-text">En 24–48 hs hábiles de confirmado el pago, las licenciadas envían el programa completo de 4 semanas adaptado a tu fenotipo. Revisá también la carpeta de spam.</div>
+        </div>
+      </div>
+      <div class="paso">
+        <div class="paso-num">3</div>
+        <div class="paso-body">
+          <div class="paso-title">Comenzá tu semana 1</div>
+          <div class="paso-text">Con el material en mano, arrancás con objetivos claros, menús, herramientas de mindful eating y registros adaptados exactamente a tu perfil.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTÓN IR AL CHECKOUT -->
+    <a href="checkout.html" id="btnCheckout" class="btn-checkout">
+      Ver planes y confirmar pago →
+    </a>
+
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// DATOS DEL TEST
+// ─────────────────────────────────────────────
+
+const PREGUNTAS = [
+  { id: 1,  texto: "Como hasta sentirme muy lleno/a.",                                                                                                       fenotipo: "hiperfagico" },
+  { id: 2,  texto: "Calmo mis emociones con comida.",                                                                                                        fenotipo: "emocional"   },
+  { id: 3,  texto: "Pido más comida cuando termino mi plato.",                                                                                               fenotipo: "hiperfagico" },
+  { id: 4,  texto: "Tengo la costumbre de picotear (realizar pequeñas ingestas entre las comidas principales sin medir la cantidad).",                       fenotipo: "emocional"   },
+  { id: 5,  texto: "Cuando empiezo a comer algo que me gusta mucho, me cuesta detenerme.",                                                                   fenotipo: "hedonico"    },
+  { id: 6,  texto: "Suelo comer más de un plato en las comidas principales.",                                                                                fenotipo: "hiperfagico" },
+  { id: 7,  texto: "Picoteo entre comidas por ansiedad, aburrimiento, soledad, miedo, enojo, tristeza y/o cansancio.",                                      fenotipo: "emocional"   },
+  { id: 8,  texto: "Me siento tentado/a de comer cuando veo o huelo comida que me gusta, o cuando paso frente a un kiosco, panadería o fast food.",         fenotipo: "hedonico"    },
+  { id: 9,  texto: "Desayuno todos los días.",                                                                                                               fenotipo: "desorganizado", invertida: true },
+  { id: 10, texto: "Como en los momentos en que estoy aburrido/a, ansioso/a, nervioso/a, triste, cansado/a, enojado/a y/o solo/a.",                         fenotipo: "emocional"   },
+  { id: 11, texto: "Salteo alguna o al menos una de las comidas principales (desayuno, almuerzo, merienda o cena).",                                        fenotipo: "desorganizado" },
+  { id: 12, texto: "Cuando estoy frente a comida que me gusta mucho, aunque no tenga hambre, termino comiéndola.",                                          fenotipo: "hedonico"    },
+  { id: 13, texto: "Como mucha comida en poco tiempo.",                                                                                                      fenotipo: "compulsivo"  },
+  { id: 14, texto: "Cuando como algo que me gusta, finalizo toda la porción.",                                                                               fenotipo: "hedonico"    },
+  { id: 15, texto: "Cuando como algo que me gusta, lo como muy rápido.",                                                                                    fenotipo: "compulsivo"  },
+  { id: 16, texto: "Paso más de 5 horas en el día sin comer.",                                                                                              fenotipo: "desorganizado" },
+];
+
+const OPCIONES = [
+  { val: 1, texto: "Nunca"         },
+  { val: 2, texto: "Rara\nvez"     },
+  { val: 3, texto: "A\nveces"      },
+  { val: 4, texto: "Casi\nsiempre" },
+  { val: 5, texto: "Siempre"       },
+];
+
+// Umbrales por fenotipo: [bajo→medio, medio→alto] (máx posibles por fenotipo)
+// Extraídos de la hoja Diagnostico del Excel
+const UMBRALES = {
+  desorganizado: { bajo: 4, medio: 7, max: 15 },   // preguntas 9(inv),11,16
+  hedonico:      { bajo: 11, medio: 15, max: 20 },  // preguntas 5,8,12,14
+  compulsivo:    { bajo: 3, medio: 7, max: 10 },    // preguntas 13,15
+  emocional:     { bajo: 8, medio: 13, max: 20 },   // preguntas 2,4,7,10
+  hiperfagico:   { bajo: 5, medio: 9, max: 15 },    // preguntas 1,3,6
+};
+
+const FENOTIPO_INFO = {
+  desorganizado: {
+    nombre: "Comedor Desorganizado",
+    icono: "⏳",
+    bajo:  "No tendés a saltear comidas habitualmente. Mantener este orden es una gran fortaleza.",
+    medio: "Salteas comidas en ocasiones de urgencia aunque no es de tu agrado. Hay oportunidad de mejorar la estructura.",
+    alto:  "Salteas al menos 1 comida principal al día y pasás períodos de ayuno de más de 5 horas. Estructurar tus comidas es tu objetivo central.",
+  },
+  hedonico: {
+    nombre: "Comedor Hedónico",
+    icono: "👁️",
+    bajo:  "Te regís principalmente por el hambre real para comer y pensás poco en la comida entre momentos de ingesta.",
+    medio: "Comés cuando sentís olores o ves comida sin sentir hambre. Los estímulos sensoriales tienen influencia sobre tus elecciones.",
+    alto:  "Pensás en tu próxima comida apenas terminás de comer y no podés evitar comer cuando sentís olores o ves comida que te gusta.",
+  },
+  compulsivo: {
+    nombre: "Comedor Compulsivo",
+    icono: "⚡",
+    bajo:  "Tendés a comer en tiempos prudentes que facilitan la digestión.",
+    medio: "Cuando tenés hambre, no lográs controlar del todo comer rápido y en mayor cantidad.",
+    alto:  "Comés excesivamente rápido en todas las comidas y en cantidades abusivas sin darte cuenta.",
+  },
+  emocional: {
+    nombre: "Emocional / Picoteador",
+    icono: "🎭",
+    bajo:  "Tenés períodos en que reconocés necesitar colaciones por ansiedad, pero que desaparecen con el tiempo.",
+    medio: "Reconocés que en ocasiones comés por ansiedad y realizás pequeñas ingestas más frecuentes durante el día.",
+    alto:  "Comés para compensar angustia, aburrimiento, miedo o cansancio. Siempre encontrás una excusa para comer por emociones, incluyendo colaciones de noche.",
+  },
+  hiperfagico: {
+    nombre: "Hiperfágico",
+    icono: "🍔",
+    bajo:  "Solés mantener las porciones de alimentos de preferencia en gran parte de tus comidas.",
+    medio: "En ocasiones especiales o festivas solés aumentar la porción y repetir.",
+    alto:  "Generalmente consumís doble ración y cantidades excesivas de alimentos en las comidas.",
+  },
+};
+
+// ─────────────────────────────────────────────
+// RENDERIZAR PREGUNTAS
+// ─────────────────────────────────────────────
+function renderPreguntas() {
+  const wrap = document.getElementById('preguntas-wrap');
+  PREGUNTAS.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    card.id = `card-${q.id}`;
+    card.style.animationDelay = `${idx * 0.04}s`;
+
+    const opts = OPCIONES.map(o => `
+      <div class="q-option">
+        <input type="radio" name="q${q.id}" id="q${q.id}_${o.val}" value="${o.val}" onchange="onAnswer(${q.id})">
+        <label for="q${q.id}_${o.val}">
+          <div class="option-dot">${o.val}</div>
+          <div class="option-text">${o.texto.replace('\n','<br>')}</div>
+        </label>
+      </div>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="q-header">
+        <div class="q-num">${q.id < 10 ? '0' + q.id : q.id}</div>
+        <div class="q-text">${q.texto}</div>
+      </div>
+      <div class="q-options">${opts}</div>
+    `;
+    wrap.appendChild(card);
+  });
+}
+
+// ─────────────────────────────────────────────
+// PROGRESO
+// ─────────────────────────────────────────────
+function onAnswer(qId) {
+  document.getElementById(`card-${qId}`).classList.add('answered');
+  const total = PREGUNTAS.length;
+  const respondidas = PREGUNTAS.filter(q => document.querySelector(`input[name="q${q.id}"]:checked`)).length;
+  const pct = Math.round((respondidas / total) * 100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = respondidas + ' / ' + total;
+}
+
+// ─────────────────────────────────────────────
+// CALCULAR RESULTADO
+// ─────────────────────────────────────────────
+function calcularResultado() {
+  // Validar preguntas
+  const sinResponder = PREGUNTAS.filter(q => !document.querySelector(`input[name="q${q.id}"]:checked`));
+  const nombre = document.getElementById('nombre').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const msgEl = document.getElementById('validationMsg');
+
+  if (sinResponder.length > 0) {
+    msgEl.style.display = 'block';
+    msgEl.textContent = `⚠️ Por favor respondé todas las preguntas. Te faltan ${sinResponder.length}: ${sinResponder.map(q => 'Pregunta ' + q.id).join(', ')}.`;
+    document.getElementById(`card-${sinResponder[0].id}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+  if (!nombre) {
+    msgEl.style.display = 'block'; msgEl.textContent = '⚠️ Por favor ingresá tu nombre y apellido.';
+    document.getElementById('nombre').focus(); return;
+  }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    msgEl.style.display = 'block'; msgEl.textContent = '⚠️ Por favor ingresá un correo electrónico válido.';
+    document.getElementById('email').focus(); return;
+  }
+  msgEl.style.display = 'none';
+
+  // Calcular puntajes por fenotipo
+  const scores = { desorganizado: 0, hedonico: 0, compulsivo: 0, emocional: 0, hiperfagico: 0 };
+
+  PREGUNTAS.forEach(q => {
+    const checked = document.querySelector(`input[name="q${q.id}"]:checked`);
+    let val = parseInt(checked.value);
+    if (q.invertida) val = 6 - val; // invertir: siempre=1, nunca=5
+    scores[q.fenotipo] += val;
+  });
+
+  // Determinar nivel por fenotipo
+  function getNivel(fenotipo, score) {
+    const u = UMBRALES[fenotipo];
+    if (score <= u.bajo) return 'bajo';
+    if (score <= u.medio) return 'medio';
+    return 'alto';
+  }
+
+  // Fenotipo predominante (mayor score relativo = score/max)
+  let predominante = 'emocional';
+  let maxRel = 0;
+  Object.entries(scores).forEach(([f, s]) => {
+    const rel = s / UMBRALES[f].max;
+    if (rel > maxRel) { maxRel = rel; predominante = f; }
+  });
+
+  const nivelPred = getNivel(predominante, scores[predominante]);
+
+  // ── Mostrar resultado ──
+  document.getElementById('test-form').style.display = 'none';
+  const resDiv = document.getElementById('resultado');
+  resDiv.style.display = 'block';
+
+  const info = FENOTIPO_INFO[predominante];
+  document.getElementById('resNombre').innerHTML = info.icono + ' <em>' + info.nombre + '</em>';
+  document.getElementById('resNivelLabel').textContent = 'Nivel ' + nivelPred.charAt(0).toUpperCase() + nivelPred.slice(1);
+  document.getElementById('resDescTitulo').textContent = '¿Qué es el fenotipo ' + info.nombre + '?';
+  document.getElementById('resDescTexto').textContent = info[nivelPred];
+  document.getElementById('resNombreEmail').textContent = info.nombre;
+  document.getElementById('resEmailDisplay').textContent = email;
+
+  // Barras de puntaje
+  const barsWrap = document.getElementById('scoresBars');
+  barsWrap.innerHTML = '';
+  const orden = [
+    ['emocional','Emocional / Picoteador'],
+    ['hedonico','Hedónico / Sensorial'],
+    ['compulsivo','Compulsivo'],
+    ['desorganizado','Desorganizado'],
+    ['hiperfagico','Hiperfágico'],
+  ];
+  orden.forEach(([f, label]) => {
+    const score = scores[f];
+    const max = UMBRALES[f].max;
+    const nivel = getNivel(f, score);
+    const pct = Math.round((score / max) * 100);
+    const isPred = f === predominante;
+    barsWrap.innerHTML += `
+      <div class="score-row">
+        <div class="score-top">
+          <span class="score-name">${isPred ? '★ ' : ''}${label}${isPred ? ' (predominante)' : ''}</span>
+          <span class="score-values"><span class="score-nivel ${nivel}">${nivel.toUpperCase()}</span> · ${score}/${max} pts</span>
+        </div>
+        <div class="score-track">
+          <div class="score-fill ${nivel}" data-pct="${pct}" style="width:0%"></div>
+        </div>
+      </div>
+    `;
+  });
+
+  // Animar barras
+  setTimeout(() => {
+    document.querySelectorAll('.score-fill').forEach(el => {
+      el.style.width = el.dataset.pct + '%';
+    });
+  }, 200);
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Actualizar botón de checkout con el fenotipo detectado
+  const btnCO = document.getElementById('btnCheckout');
+  if (btnCO) btnCO.href = `checkout.html?fenotipo=${predominante}`;
+
+  // Log para la profesional (en producción esto iría a un backend/formulario)
+  console.log('RESULTADO EFCA:', {
+    nombre, email,
+    fenotipo: predominante,
+    nivel: nivelPred,
+    scores,
+    edad: document.getElementById('edad').value,
+    telefono: document.getElementById('telefono').value,
+    objetivo: document.getElementById('objetivo').value,
+  });
+}
+
+// ─────────────────────────────────────────────
+// CONSENTIMIENTO
+// ─────────────────────────────────────────────
+function toggleConsentimiento() {
+  const body = document.getElementById('consentimientoBody');
+  const icon = document.getElementById('toggleIcon');
+  const txt  = document.getElementById('toggleTxt');
+  const open = body.classList.toggle('open');
+  icon.classList.toggle('open', open);
+  txt.textContent = open ? 'Ocultar consentimiento' : 'Leer el consentimiento completo';
+}
+
+function onCheckConsentimiento() {
+  const checked = document.getElementById('checkConsentimiento').checked;
+  const btn  = document.getElementById('btnSubmit');
+  const note = document.getElementById('submitNote');
+  btn.disabled = !checked;
+  if (checked) {
+    note.style.color = 'var(--mid-gray)';
+    note.style.fontWeight = '400';
+    note.textContent = 'Recibirás tu resultado y programa completo en tu casilla de correo.';
+  } else {
+    note.style.color = 'var(--terracotta)';
+    note.style.fontWeight = '500';
+    note.textContent = 'Aceptá el consentimiento informado para continuar.';
+  }
+}
+
+// ─────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────
+renderPreguntas();
+</script>
+
+</body>
+</html>
