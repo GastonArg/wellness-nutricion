@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal del equipo · ReConectá</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F7F4EC; --surface:#FFFFFF; --ink:#22302A; --ink-soft:#5C6D63; --ink-faint:#8A988F;
+    --sage:#3F5D4E; --sage-dark:#26382F; --sage-tint:#E7EDE7;
+    --gold:#B4823E; --gold-tint:#F3E6CD;
+    --rose:#AD5D71; --rose-tint:#F3E1E5;
+    --line:#E4DFD1; --ok:#3F6B4E; --ok-tint:#E1EBE0;
+    --danger:#A8455A; --danger-tint:#F5DEE1;
+    --radius:10px; --shadow:0 1px 2px rgba(34,48,42,0.06), 0 6px 20px rgba(34,48,42,0.05);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:'Work Sans', -apple-system, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; -webkit-font-smoothing:antialiased;}
+  h1,h2,h3{font-family:'Fraunces', Georgia, serif; font-weight:600; margin:0; color:var(--sage-dark); letter-spacing:-0.01em;}
+  button{font-family:inherit;}
+  ::selection{background:var(--gold-tint);}
+
+  #login-screen{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px;
+    background-image:radial-gradient(circle at 15% 10%, rgba(63,93,78,0.07) 0%, transparent 45%),
+                      radial-gradient(circle at 85% 90%, rgba(180,130,62,0.08) 0%, transparent 40%);
+  }
+  .login-card{background:var(--surface); border:1px solid var(--line); border-radius:16px; box-shadow:var(--shadow); padding:38px 34px; width:100%; max-width:400px;}
+  .login-card .eyebrow{font-size:12px; color:var(--sage); font-weight:600; letter-spacing:0.04em; text-align:center;}
+  .login-card h1{font-size:24px; text-align:center; margin-top:8px;}
+  .login-card p{color:var(--ink-soft); font-size:13.5px; text-align:center; margin-top:8px; margin-bottom:26px;}
+  .profile-pick{display:flex; gap:12px; margin-bottom:20px;}
+  .profile-btn{
+    flex:1; border:1.5px solid var(--line); border-radius:12px; background:#FBFAF6; padding:18px 10px;
+    display:flex; flex-direction:column; align-items:center; gap:8px; cursor:pointer;
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .profile-btn:hover{background:var(--sage-tint);}
+  .profile-btn.selected{border-color:var(--sage); background:var(--sage-tint); box-shadow:0 0 0 3px rgba(63,93,78,0.1);}
+  .avatar{
+    width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces',serif; font-weight:600; font-size:16px; color:#fff;
+  }
+  .avatar.sofia{background:#5B7A68;}
+  .avatar.marilina{background:#B4823E;}
+  .profile-btn .pname{font-size:13.5px; font-weight:600; color:var(--ink);}
+  .profile-btn .prole{font-size:11px; color:var(--ink-faint);}
+  .login-field{margin-bottom:14px;}
+  .login-field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+  .login-field input{width:100%; padding:11px 13px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:inherit; background:#FBFAF6;}
+  .login-field input:focus{outline:2px solid var(--sage); background:#fff;}
+  .login-btn{
+    width:100%; background:var(--sage); color:#fff; border:none; border-radius:9px; padding:13px;
+    font-size:14.5px; font-weight:600; cursor:pointer; margin-top:6px;
+  }
+  .login-btn:hover{background:var(--sage-dark);}
+  .login-btn:disabled{opacity:.45; cursor:not-allowed;}
+  .login-note{font-size:11px; color:var(--ink-faint); text-align:center; margin-top:16px; line-height:1.5;}
+
+  #app-screen{display:none; min-height:100vh;}
+  #app-screen.show{display:block;}
+  .topbar{
+    background:var(--sage-dark); color:#EDEFE9; padding:14px 28px; display:flex; align-items:center;
+    justify-content:space-between; position:sticky; top:0; z-index:20;
+  }
+  .topbar .brand{font-family:'Fraunces',serif; font-size:17px; font-weight:600; color:#fff;}
+  .topbar .brand span{color:#B9C4B8; font-family:'Work Sans',sans-serif; font-size:12px; font-weight:400; margin-left:8px;}
+  .who{display:flex; align-items:center; gap:10px;}
+  .who .avatar{width:32px; height:32px; font-size:13px;}
+  .who-name{font-size:13.5px; font-weight:600; color:#fff;}
+  .who-role{font-size:11px; color:#B9C4B8;}
+  .logout-btn{background:rgba(237,239,233,0.12); border:1px solid rgba(237,239,233,0.25); color:#EDEFE9; border-radius:7px; padding:7px 13px; font-size:12.5px; cursor:pointer;}
+  .logout-btn:hover{background:rgba(237,239,233,0.2);}
+
+  .main{max-width:1180px; margin:0 auto; padding:28px 24px 60px 24px;}
+  .page-head{display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:22px; gap:16px; flex-wrap:wrap;}
+  .page-head h2{font-size:24px;}
+  .page-head .desc{color:var(--ink-soft); font-size:13.5px; margin-top:4px;}
+  .primary-btn{background:var(--sage); color:#fff; border:none; border-radius:8px; padding:10px 18px; font-size:14px; font-weight:600; cursor:pointer; box-shadow:var(--shadow);}
+  .primary-btn:hover{background:var(--sage-dark);}
+  .ghost-btn{background:transparent; color:var(--sage-dark); border:1px solid var(--line); border-radius:8px; padding:9px 14px; font-size:13.5px; font-weight:500; cursor:pointer;}
+  .ghost-btn:hover{background:var(--sage-tint);}
+
+  .kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:22px;}
+  .kpi{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px; box-shadow:var(--shadow);}
+  .kpi .label{font-size:12px; color:var(--ink-soft); font-weight:500; text-transform:uppercase; letter-spacing:0.04em;}
+  .kpi .value{font-family:'Fraunces',serif; font-size:24px; font-weight:600; color:var(--sage-dark); margin-top:5px;}
+
+  .toolbar{display:flex; gap:10px; margin-bottom:16px; flex-wrap:wrap; align-items:center;}
+  .toolbar input[type="text"], .toolbar select{padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:13.5px; background:var(--surface); font-family:inherit;}
+  .toolbar input[type="text"]{min-width:220px;}
+  .toolbar .spacer{flex:1;}
+
+  .tablewrap{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow);}
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  thead th{text-align:left; padding:12px 16px; background:var(--sage-tint); color:var(--sage-dark); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:0.03em; border-bottom:1px solid var(--line);}
+  tbody td{padding:13px 16px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FBFAF6;}
+  .muted{color:var(--ink-faint);}
+  .rowname{font-weight:600; color:var(--sage-dark); cursor:pointer;}
+  .rowname:hover{text-decoration:underline;}
+  .rowsub{font-size:11.5px; color:var(--ink-faint); margin-top:2px;}
+  .empty-row td{padding:40px 16px; text-align:center;}
+  .empty-row .empty-title{font-weight:600; color:var(--ink); margin-bottom:4px;}
+  .empty-row .empty-sub{font-size:12.5px; color:var(--ink-faint);}
+
+  .col-acciones{width:56px; text-align:right; position:relative;}
+  .menu-trigger{background:none; border:none; font-size:18px; line-height:1; cursor:pointer; color:var(--ink-soft); padding:6px 10px; border-radius:6px;}
+  .menu-trigger:hover{background:var(--sage-tint); color:var(--sage-dark);}
+  .menu-dropdown{display:none; position:absolute; right:16px; top:calc(100% - 6px); background:var(--surface); border:1px solid var(--line); border-radius:8px; box-shadow:var(--shadow); min-width:150px; z-index:30; overflow:hidden;}
+  .menu-dropdown.show{display:block;}
+  .menu-dropdown button{display:block; width:100%; text-align:left; padding:10px 16px; background:none; border:none; font-size:13px; color:var(--ink); cursor:pointer; font-family:inherit;}
+  .menu-dropdown button:hover{background:var(--sage-tint); color:var(--sage-dark);}
+
+  .badge{display:inline-block; padding:3px 10px; border-radius:99px; font-size:11px; font-weight:600; white-space:nowrap;}
+  .b-activo{background:var(--ok-tint); color:var(--ok);}
+  .b-inscripto{background:var(--sage-tint); color:var(--sage-dark);}
+  .b-pausado{background:var(--gold-tint); color:var(--gold);}
+  .b-finalizado{background:#EAE7DD; color:var(--ink-soft);}
+  .pago-pendiente{background:var(--danger-tint); color:var(--danger);}
+  .pago-realizado{background:var(--gold-tint); color:var(--gold);}
+  .programa-proceso{background:var(--ok-tint); color:var(--ok);}
+  .programa-finalizado{background:#EAE7DD; color:var(--ink-soft);}
+
+  /* ---------- Modal ---------- */
+  .overlay{position:fixed; inset:0; background:rgba(34,48,42,0.45); display:none; align-items:flex-start; justify-content:center; z-index:100; padding:5vh 20px; overflow-y:auto;}
+  .overlay.show{display:flex;}
+  .modal{background:var(--surface); border-radius:14px; width:100%; max-width:620px; box-shadow:0 20px 60px rgba(20,30,25,0.3);}
+  .modal-head{display:flex; justify-content:space-between; align-items:center; padding:20px 24px; border-bottom:1px solid var(--line);}
+  .modal-head h3{font-size:18px;}
+  .modal-close{background:none; border:none; cursor:pointer; color:var(--ink-faint); font-size:20px; padding:4px;}
+  .modal-body{padding:20px 24px; max-height:70vh; overflow-y:auto;}
+  .modal-foot{display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid var(--line);}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:12.5px; font-weight:600; color:var(--ink-soft); margin-bottom:5px;}
+  .field input, .field select, .field textarea{width:100%; padding:9px 12px; border:1px solid var(--line); border-radius:8px; font-size:14px; font-family:inherit; background:#FBFAF6;}
+  .field input:focus, .field select:focus, .field textarea:focus{outline:2px solid var(--sage); background:#fff;}
+  .field textarea{resize:vertical; min-height:64px;}
+  .field-row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .link-del{color:var(--danger); background:none; border:none; cursor:pointer; font-size:12.5px; font-weight:600;}
+
+  .section-title{font-size:11.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--sage-dark); font-weight:700; margin:20px 0 10px 0; padding-bottom:6px; border-bottom:1px solid var(--line);}
+  .section-title:first-child{margin-top:0;}
+  .flags-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .flag-toggle{display:flex; align-items:center; justify-content:space-between; border:1px solid var(--line); border-radius:8px; padding:10px 12px; background:#FBFAF6;}
+  .flag-toggle span{font-size:13px; font-weight:500; color:var(--ink);}
+  .switch{position:relative; width:38px; height:22px; flex-shrink:0;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:#D9D4C4; border-radius:99px; cursor:pointer; transition:.15s;}
+  .slider:before{content:''; position:absolute; width:16px; height:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.15s;}
+  input:checked + .slider{background:var(--sage);}
+  input:checked + .slider:before{transform:translateX(16px);}
+
+  .activity-log{display:flex; flex-direction:column; gap:8px; max-height:180px; overflow-y:auto;}
+  .activity-item{font-size:12.5px; color:var(--ink-soft); border-left:2px solid var(--sage-tint); padding-left:10px;}
+  .activity-item b{color:var(--ink);}
+  .activity-item .when{color:var(--ink-faint); font-size:11px;}
+
+  /* ---------- Acciones: marcar realizada + historial ---------- */
+  .done-box{display:none; align-items:flex-end; gap:10px; background:var(--ok-tint); border:1px solid #C9DDC9; border-radius:8px; padding:12px; margin:-2px 0 14px 0; flex-wrap:wrap;}
+  .done-box.show{display:flex;}
+  .done-box .field{margin:0; flex:1; min-width:150px;}
+  .done-box .txt{font-size:12px; color:var(--ok); font-weight:600; width:100%;}
+  .done-btn{background:var(--ok); color:#fff; border:none; border-radius:8px; padding:10px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;}
+  .done-btn:hover{background:var(--sage-dark);}
+  .hist-list{display:flex; flex-direction:column; gap:8px; max-height:220px; overflow-y:auto;}
+  .hist-item{display:flex; align-items:center; gap:10px; border:1px solid var(--line); border-radius:8px; padding:9px 12px; background:#FBFAF6; flex-wrap:wrap;}
+  .hist-item .h-date{font-weight:600; font-size:13px; color:var(--ink);}
+  .hist-item .h-meta{font-size:11.5px; color:var(--ink-faint); margin-left:auto;}
+  .hist-pending{border-style:dashed; background:var(--gold-tint); border-color:#E5D2AC;}
+
+  /* ---------- Solapas del modal ---------- */
+  .tabs{display:flex; gap:4px; padding:0 24px; border-bottom:1px solid var(--line); overflow-x:auto;}
+  .tab-btn{background:none; border:none; padding:12px 16px; font-size:13.5px; font-weight:600; color:var(--ink-soft); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; white-space:nowrap;}
+  .tab-btn:hover{color:var(--sage-dark);}
+  .tab-btn.active{color:var(--sage-dark); border-bottom-color:var(--sage);}
+  .tab-btn:disabled{opacity:.4; cursor:not-allowed;}
+  .tab-panel{display:none;}
+  .tab-panel.active{display:block;}
+  #panel-historial .activity-log, #panel-historial .hist-list{max-height:none;}
+
+  .toast{position:fixed; bottom:26px; left:50%; transform:translateX(-50%) translateY(10px); background:var(--sage-dark); color:#fff; padding:11px 20px; border-radius:8px; font-size:13.5px; box-shadow:0 8px 24px rgba(0,0,0,0.25); opacity:0; pointer-events:none; transition:all .25s ease; z-index:200;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  @media (max-width:800px){
+    thead{display:none;}
+    tbody tr{display:block; padding:12px 4px; border-bottom:1px solid var(--line);}
+    tbody td{display:block; border:none; padding:4px 12px;}
+    .field-row, .flags-grid{grid-template-columns:1fr;}
+    .profile-pick{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="eyebrow">WELLNESS NUTRICIÓN</div>
+    <h1>Portal del equipo</h1>
+    <p>Acceso interno para el seguimiento de clientes de ReConectá con Vos</p>
+    <div class="profile-pick">
+      <div class="profile-btn" id="pick-sofia" data-user="Sofia">
+        <div class="avatar sofia">SA</div><div class="pname">Sofia</div><div class="prole">Lic. Alurralde</div>
+      </div>
+      <div class="profile-btn" id="pick-marilina" data-user="Marilina">
+        <div class="avatar marilina">MB</div><div class="pname">Marilina</div><div class="prole">Lic. Borras</div>
+      </div>
+    </div>
+    <div class="login-field"><label>Contraseña</label><input type="password" id="login-pass" placeholder="••••••••"></div>
+    <button class="login-btn" id="login-btn" disabled>Ingresar</button>
+    <div class="login-note">Prototipo: elegí tu perfil para identificar tus actualizaciones. El acceso a esta página ya está restringido a la organización; una contraseña real podrá sumarse en la versión final.</div>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app-screen">
+  <div class="topbar">
+    <div class="brand">ReConectá <span>· Portal del equipo</span></div>
+    <div class="who">
+      <div class="avatar" id="who-avatar">S</div>
+      <div><div class="who-name" id="who-name">—</div><div class="who-role" id="who-role">—</div></div>
+      <button class="logout-btn" id="logout-btn">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="page-head">
+      <div>
+        <h2>Clientes</h2>
+        <div class="desc">Datos de ejemplo — actualizá el estado de pago, contacto y documentación de cada persona</div>
+      </div>
+      <button class="primary-btn" id="btn-nuevo">+ Agregar persona</button>
+    </div>
+
+    <div id="storage-banner" style="display:none;align-items:center;gap:10px;background:#FFF3CD;border:1px solid #FFC107;border-radius:6px;padding:10px 16px;margin-bottom:16px;font-size:12.5px;color:#7C5C00;">
+      <span>💾</span>
+      <span>Prototipo en modo local: los datos se guardan solo en este navegador/dispositivo (no se comparten entre Sofía y Marilina). Para uso real del equipo, este panel debe conectarse a una base de datos compartida (ver Product Spec del Portal del Equipo).</span>
+    </div>
+
+    <div class="kpi-row">
+      <div class="kpi"><div class="label">Total registrados</div><div class="value" id="kpi-total">0</div></div>
+      <div class="kpi"><div class="label">Programa activo</div><div class="value" id="kpi-activos">0</div></div>
+      <div class="kpi"><div class="label">Inscriptos (sin iniciar)</div><div class="value" id="kpi-inscriptos">0</div></div>
+      <div class="kpi"><div class="label">Pago pendiente</div><div class="value" id="kpi-pago-pendiente">0</div></div>
+    </div>
+
+    <div class="toolbar">
+      <input type="text" id="f-buscar" placeholder="Buscar por nombre...">
+      <select id="f-estado">
+        <option value="">Todos los estados</option>
+        <option>Inscripto</option><option>Activo</option><option>Pausado</option><option>Finalizado</option>
+      </select>
+      <select id="f-flag">
+        <option value="">Todas las personas</option>
+        <option value="pagoRecibido:false">Pago pendiente</option>
+      </select>
+      <button class="ghost-btn" id="btn-flujo" type="button">Ver flujo de estados</button>
+      <div class="spacer"></div>
+      <button class="ghost-btn" id="btn-reset-demo">Restablecer datos de ejemplo</button>
+    </div>
+
+    <div class="tablewrap" id="table-wrap"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<!-- ============ MODAL: Persona ============ -->
+<div class="overlay" id="overlay-persona">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="persona-modal-title">Detalle</h3>
+      <button class="modal-close" data-close>&times;</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn active" id="tab-info" data-tab="info" role="tab" aria-selected="true">Información</button>
+      <button type="button" class="tab-btn" id="tab-historial" data-tab="historial" role="tab" aria-selected="false">Historial</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="p-id">
+      <div class="tab-panel active" id="panel-info" role="tabpanel">
+      <div class="section-title">Datos</div>
+      <div class="field"><label>Nombre y apellido *</label><input type="text" id="p-nombre"></div>
+      <div class="field-row">
+        <div class="field"><label>Teléfono</label><input type="text" id="p-telefono"></div>
+        <div class="field"><label>Correo electrónico</label><input type="text" id="p-email"></div>
+      </div>
+      <div class="field">
+        <label>Fenotipo EFCA</label>
+        <select id="p-fenotipo">
+          <option value="">Sin evaluar</option>
+          <option>Desorganización</option><option>Hedónico / Sensorial</option>
+          <option>Compulsivo</option><option>Emocional / Picoteador</option><option>Hiperfágico</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Plan</label>
+        <select id="p-plan">
+          <option value="">Sin definir</option>
+          <option value="Esencial">Esencial</option><option value="Completo">Completo</option><option value="Premium">Premium</option>
+        </select>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Estado</label>
+          <select id="p-estado"><option>Inscripto</option><option>Activo</option><option>Pausado</option><option>Finalizado</option></select>
+        </div>
+        <div class="field"><label>Fecha de inscripción</label><input type="date" id="p-fecha"></div>
+      </div>
+
+      <div class="section-title" style="margin-top:4px;">Seguimiento de acciones</div>
+      <div class="field-row">
+        <div class="field">
+          <label>Última acción realizada</label>
+          <select id="p-ultima-accion-tipo">
+            <option value="">Sin registrar</option>
+            <option value="mail_bienvenida">Mail de Bienvenida</option><option value="mail_programa">Mail programa completo</option><option value="mail_menu">Mail con Menu</option><option value="consulta_recibida">Consulta Recibida</option><option value="mail_respuesta">Mail de Respuesta a Consulta</option><option value="mail_semana1">Mail Semana 1</option><option value="mail_semana2">Mail Semana 2</option><option value="mail_semana3">Mail Semana 3</option><option value="mail_semana4">Mail Semana 4</option><option value="informe_personalizado">Informe Personalizado</option><option value="encuentro_agendado">Encuentro Agendado</option><option value="mail_certificado">Mail Certificado Participación</option>
+          </select>
+        </div>
+        <div class="field"><label>Fecha de la última acción</label><input type="date" id="p-fecha-contacto"></div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Próxima acción programada</label>
+          <select id="p-proxima-accion-tipo">
+            <option value="">Sin programar</option>
+            <option value="mail_bienvenida">Mail de Bienvenida</option><option value="mail_programa">Mail programa completo</option><option value="mail_menu">Mail con Menu</option><option value="consulta_recibida">Consulta Recibida</option><option value="mail_respuesta">Mail de Respuesta a Consulta</option><option value="mail_semana1">Mail Semana 1</option><option value="mail_semana2">Mail Semana 2</option><option value="mail_semana3">Mail Semana 3</option><option value="mail_semana4">Mail Semana 4</option><option value="informe_personalizado">Informe Personalizado</option><option value="encuentro_agendado">Encuentro Agendado</option><option value="mail_certificado">Mail Certificado Participación</option>
+          </select>
+        </div>
+        <div class="field"><label>Fecha programada</label><input type="date" id="p-proxima-accion-fecha"></div>
+      </div>
+
+      <!-- Marcar la acción programada como realizada (solo en edición) -->
+      <div class="done-box" id="done-box">
+        <div class="txt" id="done-txt">La acción programada ya se realizó</div>
+        <div class="field">
+          <label>Fecha en que se realizó</label>
+          <input type="date" id="p-accion-realizada-fecha">
+        </div>
+        <button type="button" class="done-btn" id="btn-marcar-realizada">✓ Marcar como realizada</button>
+      </div>
+
+      <div class="rowsub" id="estado-hint" style="margin:-8px 0 14px 0;"></div>
+
+      <div class="field"><label>Notas / Observaciones</label><textarea id="p-notas"></textarea></div>
+
+      <div class="section-title">Estado administrativo</div>
+      <div class="flags-grid">
+        <label class="flag-toggle"><span>Pago recibido</span><span class="switch"><input type="checkbox" id="flag-pagoRecibido"><span class="slider"></span></span></label>
+        <div class="field" style="margin-bottom:0;">
+          <label>Fecha de pago</label>
+          <input type="date" id="p-fecha-pago">
+        </div>
+      </div>
+
+      </div><!-- /panel-info -->
+
+      <div class="tab-panel" id="panel-historial" role="tabpanel">
+        <div class="section-title">Acciones realizadas</div>
+        <div class="hist-list" id="hist-list"></div>
+        <div class="section-title" id="log-title">Actividad reciente</div>
+        <div class="activity-log" id="activity-log"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="link-del" id="btn-eliminar-persona">Eliminar</button>
+      <div style="flex:1"></div>
+      <button class="ghost-btn" id="btn-cancelar-cerrar" data-close>Cancelar</button>
+      <button class="ghost-btn" id="btn-editar-desde-detalle" type="button" style="display:none;">Editar</button>
+      <button class="primary-btn" id="save-persona">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ MODAL: Flujo de estados ============ -->
+<div class="overlay" id="overlay-flujo">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-head">
+      <h3>Flujo de estados del programa</h3>
+      <button class="modal-close" data-close>&times;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--ink-soft);margin-bottom:18px;">Estos son los cambios de estado esperados y el evento de negocio que los dispara. El sistema valida automáticamente estas reglas cuando guardás un cambio de estado.</p>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge b-inscripto">Inscripto</span><span style="color:var(--ink-faint);font-size:16px;">→</span><span class="badge b-activo">Activo</span>
+          <span class="rowsub" style="margin-left:4px;">Evento: pago confirmado</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge b-activo">Activo</span><span style="color:var(--ink-faint);font-size:16px;">⇄</span><span class="badge b-pausado">Pausado</span>
+          <span class="rowsub" style="margin-left:4px;">Eventos: solicita pausa / retoma el programa</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge b-activo">Activo</span><span style="color:var(--ink-faint);font-size:16px;">→</span><span class="badge b-finalizado">Finalizado</span>
+          <span class="rowsub" style="margin-left:4px;">Evento: completa las 4 semanas del programa</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="badge b-pausado">Pausado</span><span style="color:var(--ink-faint);font-size:16px;">→</span><span class="badge b-finalizado">Finalizado</span>
+          <span class="rowsub" style="margin-left:4px;">Evento: decide no continuar / no retoma en el plazo acordado</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:14px;">
+          <span class="badge b-inscripto">Inscripto</span><span style="color:var(--ink-faint);font-size:16px;">┄→</span><span class="badge b-finalizado">Finalizado</span>
+          <span class="rowsub" style="margin-left:4px;">Excepción: se da de baja sin haber pagado (pide confirmación)</span>
+        </div>
+      </div>
+      <p style="font-size:12px;color:var(--ink-faint);margin-top:20px;line-height:1.6;">No se puede pasar a "Activo" sin marcar antes "Pago recibido". Un cambio de estado que no siga este flujo (por ejemplo, reabrir un caso Finalizado) se permite como excepción, pero pide confirmación explícita y queda registrado en el historial de actividad de la persona.</p>
+    </div>
+    <div class="modal-foot"><button class="ghost-btn" data-close>Cerrar</button></div>
+  </div>
+</div>
+
+<script>
+/* =========================================================================
+   ESTADO Y LOGIN
+   ========================================================================= */
+const USERS = {
+  Sofia:    { name:'Sofia',    role:'Lic. Alurralde · MP 1440/2', initials:'SA', cls:'sofia' },
+  Marilina: { name:'Marilina', role:'Lic. Borras · MP 1512/2',    initials:'MB', cls:'marilina' },
+};
+let currentUser = null;
+let selectedProfile = null;
+let db = null, dbReady = false;
+const state = { people: [], buscar:'', filtroEstado:'', filtroFlag:'' };
+
+document.querySelectorAll('.profile-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.profile-btn').forEach(b=>b.classList.remove('selected'));
+    btn.classList.add('selected');
+    selectedProfile = btn.dataset.user;
+    document.getElementById('login-btn').disabled = false;
+  });
+});
+document.getElementById('login-btn').addEventListener('click', ()=>{
+  if(!selectedProfile) return;
+  currentUser = selectedProfile;
+  localStorage.setItem('reconecta_user', currentUser);
+  enterApp();
+});
+document.getElementById('login-pass').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !document.getElementById('login-btn').disabled) document.getElementById('login-btn').click();
+});
+document.getElementById('logout-btn').addEventListener('click', ()=>{
+  localStorage.removeItem('reconecta_user');
+  currentUser = null;
+  document.getElementById('app-screen').classList.remove('show');
+  document.getElementById('login-screen').style.display = 'flex';
+});
+
+function enterApp(){
+  const u = USERS[currentUser];
+  document.getElementById('who-name').textContent = u.name;
+  document.getElementById('who-role').textContent = u.role;
+  const av = document.getElementById('who-avatar');
+  av.textContent = u.initials;
+  av.className = 'avatar ' + u.cls;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-screen').classList.add('show');
+  if(!dbReady) initDb();
+}
+
+(function autoLogin(){
+  const saved = localStorage.getItem('reconecta_user');
+  if(saved && USERS[saved]){ currentUser = saved; enterApp(); }
+})();
+
+/* =========================================================================
+   UTILIDADES
+   ========================================================================= */
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function fmtDate(d){ if(!d) return '—'; const p=d.split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:d; }
+
+function estadoPagoPrograma(p){
+  const pago = !!(p.flags && p.flags.pagoRecibido);
+  const estado = p.estado || 'Inscripto';
+  if(!pago) return { label:'Pago pendiente', cls:'pago-pendiente' };
+  if(estado === 'Inscripto') return { label:'Pago realizado', cls:'pago-realizado' };
+  if(estado === 'Finalizado') return { label:'Programa finalizado', cls:'programa-finalizado' };
+  return { label:'Programa en proceso', cls:'programa-proceso' };
+}
+
+const ACCION_LABEL = { mail_bienvenida:'Mail de Bienvenida', mail_programa:'Mail programa completo', mail_menu:'Mail con Menu', consulta_recibida:'Consulta Recibida', mail_respuesta:'Mail de Respuesta a Consulta', mail_semana1:'Mail Semana 1', mail_semana2:'Mail Semana 2', mail_semana3:'Mail Semana 3', mail_semana4:'Mail Semana 4', informe_personalizado:'Informe Personalizado', encuentro_agendado:'Encuentro Agendado', mail_certificado:'Mail Certificado Participación' };
+/* Acciones del listado anterior (mail / consulta / agenda) -> equivalentes nuevos */
+const ACCION_LEGACY = { mail:'mail_bienvenida', consulta:'consulta_recibida', agenda:'encuentro_agendado' };
+function migrarAcciones(x){
+  if(x.plan==='VIP') x.plan='Premium';  /* plan renombrado */
+  const m = t => ACCION_LEGACY[t] || t;
+  if(x.ultimaAccionTipo) x.ultimaAccionTipo = m(x.ultimaAccionTipo);
+  if(x.proximaAccionTipo) x.proximaAccionTipo = m(x.proximaAccionTipo);
+  if(Array.isArray(x.historialAcciones)) x.historialAcciones = x.historialAcciones.map(h=>({...h, tipo:m(h.tipo)}));
+  return x;
+}
+function fmtAccion(tipo, fecha, vacioTexto){
+  if(!tipo) return `<span class="rowsub">${vacioTexto||'Sin registrar'}</span>`;
+  return `${ACCION_LABEL[tipo]||tipo}${fecha ? ' · '+fmtDate(fecha) : ''}`;
+}
+function fmtAccionTipo(tipo, vacioTexto){
+  if(!tipo) return `<span class="rowsub">${vacioTexto||'Sin registrar'}</span>`;
+  return ACCION_LABEL[tipo]||tipo;
+}
+function fmtWhen(ts){
+  if(!ts) return '';
+  const d = new Date(ts);
+  return d.toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + d.toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+}
+function escapeHtml(s){ if(s===undefined||s===null) return ''; return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(window.__t); window.__t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ---------- Historial de acciones realizadas ----------
+   Cada item: { tipo, fechaRealizada, fechaProgramada?, by }
+   Para personas cargadas antes de esta versión (sin historial), se toma
+   como primer item la "última acción" que ya tenían registrada. */
+function historialDe(p){
+  if(Array.isArray(p.historialAcciones) && p.historialAcciones.length) return JSON.parse(JSON.stringify(p.historialAcciones));
+  if(p.ultimaAccionTipo) return [{ tipo:p.ultimaAccionTipo, fechaRealizada:p.fechaContacto||'', by:'Registro previo' }];
+  return [];
+}
+
+/* =========================================================================
+   DB
+   ========================================================================= */
+function createLocalDb(storageKey){
+  function readAll(){ try{ return JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch(e){ return {}; } }
+  function writeAll(obj){ localStorage.setItem(storageKey, JSON.stringify(obj)); }
+  function uid(){ return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8); }
+  const listeners = [];
+  function emit(){
+    const all = readAll();
+    const snap = { docs: Object.keys(all).map(id => ({ id, data: all[id] })) };
+    listeners.forEach(fn => fn(snap));
+  }
+  return {
+    collection(){
+      return {
+        add(obj){ const all = readAll(); const id = uid(); all[id] = obj; writeAll(all); emit(); return Promise.resolve({ id }); },
+        doc(id){
+          return {
+            update(patch){
+              const all = readAll();
+              if(!all[id]) all[id] = {};
+              Object.keys(patch).forEach(k=>{
+                if(k.includes('.')){
+                  const [parent, child] = k.split('.');
+                  all[id][parent] = all[id][parent] || {};
+                  all[id][parent][child] = patch[k];
+                } else { all[id][k] = patch[k]; }
+              });
+              writeAll(all); emit(); return Promise.resolve();
+            },
+            delete(){ const all = readAll(); delete all[id]; writeAll(all); emit(); return Promise.resolve(); },
+          };
+        },
+        onSnapshot(cb){ listeners.push(cb); emit(); },
+      };
+    },
+  };
+}
+
+async function initDb(){
+  try{ db = (typeof claude !== 'undefined') ? await claude.use('db') : null; }
+  catch(e){ db = null; }
+  let modoLocal = false;
+  if(!db){ db = createLocalDb('reconecta_wn_people_v1'); modoLocal = true; }
+  dbReady = true;
+  if(modoLocal){
+    const banner = document.getElementById('storage-banner');
+    if(banner) banner.style.display = 'flex';
+  }
+  db.collection('people').onSnapshot(async (snap)=>{
+    state.people = snap.docs.map(d=>{ const x={id:d.id, ...d.data}; if(x.estado==='Prospecto') x.estado='Inscripto'; return migrarAcciones(x); }); /* datos viejos: 'Prospecto' pasó a 'Inscripto' */
+    if(state.people.length===0){ await seedDemoData(); } else { render(); }
+  }, (err)=>{ console.error('db error', err); });
+}
+
+const DEMO_PEOPLE = [
+  { nombre:'Marina Gómez', telefono:'341 555-0142', email:'marina.gomez@mail.com', fenotipo:'Emocional / Picoteador', plan:'Completo', estado:'Activo', fechaInscripcion:'2026-08-18', fechaContacto:'2026-09-10', ultimaAccionTipo:'consulta_recibida', proximaAccionTipo:'encuentro_agendado', proximaAccionFecha:'2026-09-24', notas:'Muy comprometida, trabaja en Semana 2. Subió de Esencial a Completo al mes de empezar.',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-08-18',by:'Sofia'},{tipo:'encuentro_agendado',fechaRealizada:'2026-08-25',by:'Sofia'},{tipo:'consulta_recibida',fechaRealizada:'2026-09-10',by:'Sofia'}],
+    flags:{pagoRecibido:true}, fechaPago:'2026-08-18' },
+  { nombre:'Lucas Fernández', telefono:'341 555-0198', email:'lucas.fdz@mail.com', fenotipo:'Compulsivo', plan:'Premium', estado:'Activo', fechaInscripcion:'2026-09-01', fechaContacto:'2026-09-14', ultimaAccionTipo:'consulta_recibida', proximaAccionTipo:'encuentro_agendado', proximaAccionFecha:'2026-09-21', notas:'Consultó por horarios de las sesiones en vivo.',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-09-01',by:'Marilina'},{tipo:'consulta_recibida',fechaRealizada:'2026-09-14',by:'Marilina'}],
+    flags:{pagoRecibido:true}, fechaPago:'2026-09-01' },
+  { nombre:'Carla Ibáñez', telefono:'341 555-0233', email:'carla.ibanez@mail.com', fenotipo:'Desorganización', plan:'Esencial', estado:'Inscripto', fechaInscripcion:'2026-09-12', fechaContacto:'', ultimaAccionTipo:'', proximaAccionTipo:'consulta_recibida', proximaAccionFecha:'2026-09-20', notas:'Completó el formulario web, falta confirmar el pago.',
+    historialAcciones:[],
+    flags:{pagoRecibido:false} },
+  { nombre:'Julián Rossi', telefono:'341 555-0277', email:'julian.rossi@mail.com', fenotipo:'', plan:'', estado:'Inscripto', fechaInscripcion:'2026-09-15', fechaContacto:'', ultimaAccionTipo:'', proximaAccionTipo:'mail_bienvenida', proximaAccionFecha:'2026-09-16', notas:'Recién completó el formulario de inscripción.',
+    historialAcciones:[],
+    flags:{pagoRecibido:false} },
+  { nombre:'Valentina Suárez', telefono:'341 555-0310', email:'valen.suarez@mail.com', fenotipo:'Hiperfágico', plan:'Completo', estado:'Pausado', fechaInscripcion:'2026-07-22', fechaContacto:'2026-09-02', ultimaAccionTipo:'consulta_recibida', proximaAccionTipo:'consulta_recibida', proximaAccionFecha:'2026-10-05', notas:'Pausó por viaje, retoma en octubre. Subió de plan a las 3 semanas de empezar.',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-07-22',by:'Marilina'},{tipo:'consulta_recibida',fechaRealizada:'2026-08-12',by:'Marilina'},{tipo:'consulta_recibida',fechaRealizada:'2026-09-02',by:'Marilina'}],
+    flags:{pagoRecibido:true}, fechaPago:'2026-07-22' },
+  { nombre:'Nicolás Peralta', telefono:'341 555-0355', email:'nico.peralta@mail.com', fenotipo:'Hedónico / Sensorial', plan:'Esencial', estado:'Finalizado', fechaInscripcion:'2026-06-02', fechaContacto:'2026-07-05', ultimaAccionTipo:'mail_bienvenida', proximaAccionTipo:'', proximaAccionFecha:'', notas:'Terminó el programa con buenos resultados. Pidió certificado.',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-06-02',by:'Sofia'},{tipo:'mail_bienvenida',fechaRealizada:'2026-07-05',by:'Sofia'}],
+    flags:{pagoRecibido:true}, fechaPago:'2026-06-02' },
+  { nombre:'Agustina Molina', telefono:'341 555-0399', email:'agus.molina@mail.com', fenotipo:'Emocional / Picoteador', plan:'Premium', estado:'Activo', fechaInscripcion:'2026-09-05', fechaContacto:'2026-09-08', ultimaAccionTipo:'consulta_recibida', proximaAccionTipo:'encuentro_agendado', proximaAccionFecha:'2026-09-22', notas:'',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-09-05',by:'Sofia'},{tipo:'consulta_recibida',fechaRealizada:'2026-09-08',by:'Sofia'}],
+    flags:{pagoRecibido:false} },
+  { nombre:'Walter Ríos', telefono:'3428999567', email:'walter.rios@mail.com', fenotipo:'Compulsivo', plan:'Premium', estado:'Activo', fechaInscripcion:'2026-09-15', fechaContacto:'2026-09-17', ultimaAccionTipo:'consulta_recibida', proximaAccionTipo:'encuentro_agendado', proximaAccionFecha:'2026-09-25', notas:'Plan Premium. Pago realizado por transferencia. Programa iniciado - Semana 1. Coordinar videollamada individual.',
+    historialAcciones:[{tipo:'mail_bienvenida',fechaRealizada:'2026-09-15',by:'Marilina'},{tipo:'consulta_recibida',fechaRealizada:'2026-09-17',by:'Marilina'}],
+    flags:{pagoRecibido:true}, fechaPago:'2026-09-15' },
+];
+
+async function seedDemoData(){
+  try{
+    for(const p of DEMO_PEOPLE){
+      await db.collection('people').add({ ...p, log:[{by:'Sistema', action:'Registro de ejemplo creado', at:Date.now()}], createdAt: Date.now() });
+    }
+  }catch(e){ console.error('seed error', e); }
+}
+
+document.getElementById('btn-reset-demo').addEventListener('click', async ()=>{
+  if(!confirm('Esto va a borrar todas las personas actuales y volver a cargar los datos de ejemplo. ¿Continuar?')) return;
+  for(const p of state.people){ await db.collection('people').doc(p.id).delete(); }
+  await seedDemoData();
+  toast('Datos de ejemplo restablecidos');
+});
+
+/* =========================================================================
+   RENDER
+   ========================================================================= */
+function render(){
+  const total = state.people.length;
+  const activos = state.people.filter(p=>p.estado==='Activo').length;
+  const inscriptos = state.people.filter(p=>p.estado==='Inscripto').length;
+  const pagoPend = state.people.filter(p=>!p.flags?.pagoRecibido && p.estado!=='Finalizado').length;
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-activos').textContent = activos;
+  document.getElementById('kpi-inscriptos').textContent = inscriptos;
+  document.getElementById('kpi-pago-pendiente').textContent = pagoPend;
+
+  const q = state.buscar.toLowerCase();
+  let list = state.people.filter(p=>{
+    if(state.filtroEstado && p.estado!==state.filtroEstado) return false;
+    if(q && !(p.nombre||'').toLowerCase().includes(q)) return false;
+    if(state.filtroFlag){
+      const [key,val] = state.filtroFlag.split(':');
+      const actual = !!(p.flags && p.flags[key]);
+      if(actual!==(val==='true')) return false;
+    }
+    return true;
+  }).sort((a,b)=>(b.fechaInscripcion||'').localeCompare(a.fechaInscripcion||''));
+
+  const wrap = document.getElementById('table-wrap');
+  const filasHtml = list.length === 0
+    ? `<tr class="empty-row"><td colspan="9"><div class="empty-title">No hay personas para mostrar</div><div class="empty-sub">Ajustá los filtros o agregá una nueva persona.</div></td></tr>`
+    : list.map(p=>{
+        const ep = estadoPagoPrograma(p);
+        return `
+          <tr>
+            <td><div class="rowname" data-open="${p.id}">${escapeHtml(p.nombre)}</div><div class="rowsub">${escapeHtml(p.fenotipo||'Sin evaluar')}</div></td>
+            <td>${escapeHtml(p.email||'—')}</td>
+            <td>${escapeHtml(p.telefono||'—')}</td>
+            <td>${escapeHtml(p.plan||'—')}</td>
+            <td><span class="badge ${ep.cls}">${ep.label}</span></td>
+            <td class="muted">${fmtAccion(p.ultimaAccionTipo, p.fechaContacto, 'Sin registrar')}</td>
+            <td class="muted">${fmtAccionTipo(p.proximaAccionTipo, 'Sin programar')}</td>
+            <td class="muted">${p.proximaAccionFecha ? fmtDate(p.proximaAccionFecha) : '<span class="rowsub">—</span>'}</td>
+            <td class="col-acciones">
+              <button class="menu-trigger" data-menu-trigger="${p.id}" type="button" aria-label="Acciones">⋮</button>
+              <div class="menu-dropdown" id="menu-${p.id}">
+                <button type="button" data-action="ver" data-id="${p.id}">Ver detalle</button>
+                <button type="button" data-action="editar" data-id="${p.id}">Editar</button>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+  wrap.innerHTML = `
+    <table>
+      <thead><tr><th>Cliente</th><th>Email</th><th>Tel</th><th>Plan</th><th>Estado</th><th>Última acción</th><th>Próxima acción</th><th>Fecha Programada</th><th></th></tr></thead>
+      <tbody>${filasHtml}</tbody>
+    </table>`;
+  wrap.querySelectorAll('[data-open]').forEach(el=>{ el.onclick = ()=>openPersonaModal(el.dataset.open, 'editar'); });
+  wrap.querySelectorAll('[data-menu-trigger]').forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      const menu = document.getElementById('menu-'+btn.dataset.menuTrigger);
+      const abierto = menu.classList.contains('show');
+      cerrarMenusAcciones();
+      if(!abierto) menu.classList.add('show');
+    };
+  });
+  wrap.querySelectorAll('.menu-dropdown button').forEach(btn=>{
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      cerrarMenusAcciones();
+      openPersonaModal(btn.dataset.id, btn.dataset.action === 'editar' ? 'editar' : 'ver');
+    };
+  });
+}
+
+function cerrarMenusAcciones(){ document.querySelectorAll('.menu-dropdown.show').forEach(m=>m.classList.remove('show')); }
+document.addEventListener('click', cerrarMenusAcciones);
+
+document.getElementById('f-buscar').addEventListener('input', (e)=>{ state.buscar=e.target.value; render(); });
+document.getElementById('f-estado').addEventListener('change', (e)=>{ state.filtroEstado=e.target.value; render(); });
+document.getElementById('f-flag').addEventListener('change', (e)=>{ state.filtroFlag=e.target.value; render(); });
+
+/* =========================================================================
+   MODAL PERSONA
+   ========================================================================= */
+const FLAG_KEYS = ['pagoRecibido'];
+
+const TRANSICIONES = {
+  'Inscripto': ['Inscripto','Activo','Finalizado'],
+  'Activo':    ['Activo','Pausado','Finalizado'],
+  'Pausado':   ['Pausado','Activo','Finalizado'],
+  'Finalizado':['Finalizado'],
+};
+const EVENTO_LABEL = {
+  'Inscripto>Activo':    'Pago confirmado',
+  'Activo>Pausado':      'Solicita pausa',
+  'Pausado>Activo':      'Retoma el programa',
+  'Activo>Finalizado':   'Completa las 4 semanas del programa',
+  'Pausado>Finalizado':  'Decide no continuar / no retoma en el plazo acordado',
+  'Inscripto>Finalizado':'Se da de baja sin haber pagado (excepción)',
+};
+
+function validarCambioEstado(estadoOrigen, estadoDestino, flags, isNew){
+  if(isNew || !estadoOrigen || estadoOrigen===estadoDestino) return {ok:true};
+  if(estadoDestino==='Activo' && !flags.pagoRecibido){
+    return {ok:false, msg:'Para pasar a "Activo" primero marcá "Pago recibido" (evento: Pago confirmado).'};
+  }
+  const permitidos = TRANSICIONES[estadoOrigen] || [];
+  if(!permitidos.includes(estadoDestino)){
+    return {ok:true, confirmar:`El cambio "${estadoOrigen}" → "${estadoDestino}" no forma parte del flujo estándar del programa. ¿Confirmás aplicarlo de todas formas, como excepción?`};
+  }
+  if(estadoOrigen==='Inscripto' && estadoDestino==='Finalizado'){
+    return {ok:true, confirmar:'Vas a marcar a este cliente como Finalizado sin haber confirmado el pago (baja sin pagar). ¿Confirmás?'};
+  }
+  return {ok:true};
+}
+
+function actualizarEstadoHint(){
+  const hintEl = document.getElementById('estado-hint');
+  const idVal = document.getElementById('p-id').value;
+  const destino = document.getElementById('p-estado').value;
+  const pago = document.getElementById('flag-pagoRecibido').checked;
+  if(!idVal){
+    hintEl.textContent = 'Alta manual: podés definir libremente el estado inicial de esta persona.';
+    hintEl.style.color = 'var(--ink-faint)';
+    return;
+  }
+  const p = state.people.find(x=>x.id===idVal);
+  const origen = p ? (p.estado || 'Inscripto') : null;
+  if(!origen || origen===destino){ hintEl.textContent=''; return; }
+  const chequeo = validarCambioEstado(origen, destino, {pagoRecibido:pago}, false);
+  if(chequeo.ok===false){ hintEl.textContent = '⚠ ' + chequeo.msg; hintEl.style.color = 'var(--danger)'; }
+  else if(chequeo.confirmar){ hintEl.textContent = '⚠ ' + chequeo.confirmar; hintEl.style.color = 'var(--gold)'; }
+  else { hintEl.textContent = `Evento: ${EVENTO_LABEL[origen+'>'+destino] || 'Cambio de estado'}`; hintEl.style.color = 'var(--ok)'; }
+}
+document.getElementById('p-estado').addEventListener('change', actualizarEstadoHint);
+document.getElementById('flag-pagoRecibido').addEventListener('change', (e)=>{
+  const fp = document.getElementById('p-fecha-pago');
+  if(e.target.checked){ if(!fp.value) fp.value = todayISO(); } else { fp.value = ''; }
+  actualizarEstadoHint();
+});
+document.getElementById('btn-flujo').addEventListener('click', ()=>{ document.getElementById('overlay-flujo').classList.add('show'); });
+document.getElementById('btn-nuevo').addEventListener('click', ()=>openPersonaModal(null));
+
+const CAMPOS_PERSONA = ['p-nombre','p-telefono','p-email','p-fenotipo','p-plan','p-estado','p-fecha','p-fecha-contacto','p-ultima-accion-tipo','p-proxima-accion-tipo','p-proxima-accion-fecha','p-notas','p-fecha-pago','p-accion-realizada-fecha'];
+
+/* ---------- Historial + marcar realizada ---------- */
+let modalHistorial = [];
+let modalSoloLectura = false;
+
+function renderHistorial(){
+  const box = document.getElementById('hist-list');
+  const items = modalHistorial.slice().sort((a,b)=>(b.fechaRealizada||'').localeCompare(a.fechaRealizada||''));
+  let html = '';
+  /* En consulta se muestra también la acción pendiente, para tener el panorama completo */
+  const pTipo = document.getElementById('p-proxima-accion-tipo').value;
+  const pFecha = document.getElementById('p-proxima-accion-fecha').value;
+  if(modalSoloLectura && pTipo){
+    html += `<div class="hist-item hist-pending"><span class="badge pago-realizado">Programada</span><b>${ACCION_LABEL[pTipo]||pTipo}</b><span class="h-date">${fmtDate(pFecha)}</span><span class="h-meta">Pendiente de realizar</span></div>`;
+  }
+  if(!items.length){
+    html += `<div class="rowsub">Todavía no hay acciones realizadas registradas.</div>`;
+  } else {
+    html += items.map(h=>`
+      <div class="hist-item">
+        <span class="badge programa-proceso">Realizada</span>
+        <b>${escapeHtml(ACCION_LABEL[h.tipo]||h.tipo)}</b>
+        <span class="h-date">${fmtDate(h.fechaRealizada)}</span>
+        <span class="h-meta">${h.fechaProgramada && h.fechaProgramada!==h.fechaRealizada ? 'Programada para '+fmtDate(h.fechaProgramada)+' · ' : ''}${escapeHtml(h.by||'')}</span>
+      </div>`).join('');
+  }
+  box.innerHTML = html;
+}
+
+function actualizarDoneBox(){
+  const tipo = document.getElementById('p-proxima-accion-tipo').value;
+  const fecha = document.getElementById('p-proxima-accion-fecha').value;
+  const box = document.getElementById('done-box');
+  const visible = !modalSoloLectura && !!tipo;
+  box.classList.toggle('show', visible);
+  if(visible){
+    document.getElementById('done-txt').textContent = `¿Ya se realizó la acción programada (${ACCION_LABEL[tipo]||tipo}${fecha ? ' del '+fmtDate(fecha) : ''})?`;
+  }
+}
+document.getElementById('p-proxima-accion-tipo').addEventListener('change', actualizarDoneBox);
+document.getElementById('p-proxima-accion-fecha').addEventListener('change', actualizarDoneBox);
+
+document.getElementById('btn-marcar-realizada').addEventListener('click', ()=>{
+  const tipo = document.getElementById('p-proxima-accion-tipo').value;
+  if(!tipo){ toast('No hay una acción programada para marcar'); return; }
+  const fechaProg = document.getElementById('p-proxima-accion-fecha').value;
+  const fechaReal = document.getElementById('p-accion-realizada-fecha').value || todayISO();
+  modalHistorial.push({ tipo, fechaRealizada:fechaReal, fechaProgramada:fechaProg||'', by:currentUser });
+  /* La acción pasa a ser la "última acción" y se libera la próxima */
+  document.getElementById('p-ultima-accion-tipo').value = tipo;
+  document.getElementById('p-fecha-contacto').value = fechaReal;
+  document.getElementById('p-proxima-accion-tipo').value = '';
+  document.getElementById('p-proxima-accion-fecha').value = '';
+  document.getElementById('p-accion-realizada-fecha').value = todayISO();
+  renderHistorial();
+  actualizarDoneBox();
+  toast('Acción marcada como realizada. Podés programar la siguiente y guardar.');
+});
+
+function setModoSoloLectura(soloLectura){
+  modalSoloLectura = soloLectura;
+  CAMPOS_PERSONA.forEach(id=>{ document.getElementById(id).disabled = soloLectura; });
+  FLAG_KEYS.forEach(k=>{ document.getElementById('flag-'+k).disabled = soloLectura; });
+  document.getElementById('save-persona').style.display = soloLectura ? 'none' : 'inline-block';
+  document.getElementById('btn-editar-desde-detalle').style.display = soloLectura ? 'inline-block' : 'none';
+  document.getElementById('btn-cancelar-cerrar').textContent = soloLectura ? 'Cerrar' : 'Cancelar';
+  if(!soloLectura){
+    const id = document.getElementById('p-id').value;
+    document.getElementById('btn-eliminar-persona').style.display = id ? 'inline-block' : 'none';
+  } else {
+    document.getElementById('btn-eliminar-persona').style.display = 'none';
+  }
+  actualizarDoneBox();
+  renderHistorial();
+}
+
+function activarTab(name){
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    const on = b.dataset.tab === name;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.toggle('active', p.id === 'panel-'+name));
+  document.querySelector('#overlay-persona .modal-body').scrollTop = 0;
+}
+document.querySelectorAll('.tab-btn').forEach(b=>{
+  b.addEventListener('click', ()=>activarTab(b.dataset.tab));
+  b.addEventListener('keydown', (e)=>{
+    if(e.key==='ArrowRight' || e.key==='ArrowLeft'){
+      const tabs = [...document.querySelectorAll('.tab-btn:not(:disabled)')];
+      const next = tabs[(tabs.indexOf(b) + (e.key==='ArrowRight'?1:-1) + tabs.length) % tabs.length];
+      next.focus(); activarTab(next.dataset.tab);
+    }
+  });
+});
+
+function openPersonaModal(id, modo, tab){
+  document.getElementById('p-id').value = id||'';
+  const ov = document.getElementById('overlay-persona');
+  const logTitle = document.getElementById('log-title');
+  const logBox = document.getElementById('activity-log');
+  const soloLectura = modo === 'ver';
+  document.getElementById('p-accion-realizada-fecha').value = todayISO();
+  if(id){
+    const p = state.people.find(x=>x.id===id);
+    document.getElementById('persona-modal-title').textContent = p.nombre + (soloLectura ? ' · Detalle' : '');
+    document.getElementById('p-nombre').value = p.nombre||'';
+    document.getElementById('p-telefono').value = p.telefono||'';
+    document.getElementById('p-email').value = p.email||'';
+    document.getElementById('p-fenotipo').value = p.fenotipo||'';
+    document.getElementById('p-estado').value = p.estado||'Inscripto';
+    document.getElementById('p-fecha').value = p.fechaInscripcion||todayISO();
+    document.getElementById('p-fecha-contacto').value = p.fechaContacto||'';
+    document.getElementById('p-ultima-accion-tipo').value = p.ultimaAccionTipo||'';
+    document.getElementById('p-proxima-accion-tipo').value = p.proximaAccionTipo||'';
+    document.getElementById('p-proxima-accion-fecha').value = p.proximaAccionFecha||'';
+    document.getElementById('p-notas').value = p.notas||'';
+    FLAG_KEYS.forEach(k=>document.getElementById('flag-'+k).checked = !!(p.flags && p.flags[k]));
+    document.getElementById('p-fecha-pago').value = (p.flags && p.flags.pagoRecibido) ? (p.fechaPago||'') : '';
+    modalHistorial = historialDe(p);
+    document.getElementById('p-plan').value = p.plan||'';
+    const log = (p.log||[]).slice().reverse();
+    logBox.innerHTML = log.length
+      ? log.map(l=>`<div class="activity-item"><b>${escapeHtml(l.by)}</b> — ${escapeHtml(l.action)}<div class="when">${fmtWhen(l.at)}</div></div>`).join('')
+      : '<div class="rowsub">Sin actividad reciente.</div>';
+  }else{
+    document.getElementById('persona-modal-title').textContent = 'Agregar persona';
+    ['p-nombre','p-telefono','p-email','p-notas'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('p-fenotipo').value='';
+    document.getElementById('p-estado').value='Inscripto';
+    document.getElementById('p-fecha').value = todayISO();
+    document.getElementById('p-fecha-contacto').value = '';
+    document.getElementById('p-ultima-accion-tipo').value = '';
+    document.getElementById('p-proxima-accion-tipo').value = '';
+    document.getElementById('p-proxima-accion-fecha').value = '';
+    FLAG_KEYS.forEach(k=>document.getElementById('flag-'+k).checked=false);
+    document.getElementById('p-fecha-pago').value = '';
+    modalHistorial = [];
+    document.getElementById('p-plan').value = '';
+    logBox.innerHTML = '<div class="rowsub">Sin actividad reciente.</div>';
+  }
+  setModoSoloLectura(soloLectura && !!id);
+  actualizarEstadoHint();
+  document.getElementById('tab-historial').disabled = !id;  // alta: todavía no hay historial
+  activarTab(id && tab ? tab : 'info');
+  ov.classList.add('show');
+}
+
+document.getElementById('btn-editar-desde-detalle').addEventListener('click', ()=>{
+  const tabActiva = document.querySelector('.tab-btn.active').dataset.tab;
+  openPersonaModal(document.getElementById('p-id').value, 'editar', tabActiva);
+});
+
+document.getElementById('save-persona').addEventListener('click', async ()=>{
+  const nombre = document.getElementById('p-nombre').value.trim();
+  if(!nombre){ toast('Ingresá el nombre'); return; }
+  const id = document.getElementById('p-id').value;
+  const flags = {};
+  FLAG_KEYS.forEach(k=>flags[k] = document.getElementById('flag-'+k).checked);
+
+  const fechaContacto = document.getElementById('p-fecha-contacto').value;
+  const fechaPago = flags.pagoRecibido ? (document.getElementById('p-fecha-pago').value || todayISO()) : '';
+  const ultimaTipo = document.getElementById('p-ultima-accion-tipo').value;
+
+  /* Si la última acción se cargó a mano y todavía no figura en el historial, se agrega */
+  const historial = modalHistorial.slice();
+  if(ultimaTipo && fechaContacto && !historial.some(h=>h.tipo===ultimaTipo && h.fechaRealizada===fechaContacto)){
+    historial.push({ tipo:ultimaTipo, fechaRealizada:fechaContacto, by:currentUser });
+  }
+
+  const data = {
+    nombre,
+    telefono: document.getElementById('p-telefono').value.trim(),
+    email: document.getElementById('p-email').value.trim(),
+    fenotipo: document.getElementById('p-fenotipo').value,
+    plan: document.getElementById('p-plan').value,
+    estado: document.getElementById('p-estado').value,
+    fechaInscripcion: document.getElementById('p-fecha').value || todayISO(),
+    fechaContacto: fechaContacto,
+    ultimaAccionTipo: ultimaTipo,
+    proximaAccionTipo: document.getElementById('p-proxima-accion-tipo').value,
+    proximaAccionFecha: document.getElementById('p-proxima-accion-fecha').value,
+    historialAcciones: historial,
+    notas: document.getElementById('p-notas').value.trim(),
+    flags,
+    fechaPago,
+  };
+
+  const personaExistente = id ? state.people.find(x=>x.id===id) : null;
+  const estadoOrigen = personaExistente ? (personaExistente.estado || 'Inscripto') : null;
+  const chequeo = validarCambioEstado(estadoOrigen, data.estado, flags, !id);
+  if(chequeo.ok === false){ toast(chequeo.msg); return; }
+  if(chequeo.confirmar && !confirm(chequeo.confirmar)) return;
+
+  try{
+    if(id){
+      const p = personaExistente;
+      const changedFlags = FLAG_KEYS.filter(k => !!(p.flags && p.flags[k]) !== flags[k]);
+      const labelMap = {pagoRecibido:'Pago recibido'};
+      const newEntries = changedFlags.map(k=>({by:currentUser, action:`${flags[k]?'Marcó':'Desmarcó'}: ${labelMap[k]}${flags[k] ? ' ('+fmtDate(fechaPago)+')' : ''}`, at:Date.now()}));
+      if(estadoOrigen !== data.estado){
+        const evento = EVENTO_LABEL[estadoOrigen+'>'+data.estado] || 'cambio manual de estado';
+        newEntries.push({by:currentUser, action:`Cambió estado: ${estadoOrigen} → ${data.estado} (${evento})`, at:Date.now()});
+      }
+      if((p.plan||'') !== (data.plan||'')){
+        newEntries.push({by:currentUser, action:`Plan: ${p.plan||'Sin definir'} → ${data.plan||'Sin definir'}`, at:Date.now()});
+      }
+      /* Acciones nuevas en el historial */
+      const previas = historialDe(p).length;
+      historial.slice(previas).forEach(h=>{
+        newEntries.push({by:currentUser, action:`Acción realizada: ${ACCION_LABEL[h.tipo]||h.tipo} (${fmtDate(h.fechaRealizada)})`, at:Date.now()});
+      });
+      const newLog = [...(p.log||[]), ...newEntries].slice(-15);
+      await db.collection('people').doc(id).update({...data, log:newLog});
+      toast('Datos actualizados');
+    }else{
+      await db.collection('people').add({...data, log:[{by:currentUser, action:`Persona agregada (estado inicial: ${data.estado})`, at:Date.now()}], createdAt: Date.now()});
+      toast('Persona agregada');
+    }
+    closeOverlays();
+  }catch(e){ toast('No se pudo guardar.'); console.error(e); }
+});
+
+document.getElementById('btn-eliminar-persona').addEventListener('click', async ()=>{
+  const id = document.getElementById('p-id').value;
+  const p = state.people.find(x=>x.id===id);
+  if(!p) return;
+  if(!confirm(`¿Eliminar a ${p.nombre}?`)) return;
+  try{
+    await db.collection('people').doc(id).delete();
+    toast('Persona eliminada');
+    closeOverlays();
+  }catch(e){ toast('No se pudo eliminar.'); }
+});
+
+document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click', closeOverlays));
+document.querySelectorAll('.overlay').forEach(ov=>ov.addEventListener('click', (e)=>{ if(e.target===ov) closeOverlays(); }));
+function closeOverlays(){ document.querySelectorAll('.overlay').forEach(ov=>ov.classList.remove('show')); }
+</script>
+</body>
+</html>
