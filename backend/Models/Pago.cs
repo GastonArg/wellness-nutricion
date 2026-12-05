@@ -2,7 +2,8 @@
 namespace WellnessNutricion.Api.Models;
 
 // Fuera de alcance por ahora: el modelo V5.0 registra el pago solo con
-// Cliente.PagoRecibido y Cliente.FechaPago. Se conserva para una etapa futura.
+// Cliente.PagoRecibido y Cliente.FechaPago. No está en el DbContext ni en la
+// base (migración QuitarPago); se conserva como referencia para una etapa futura.
 
 public class Pago
 {

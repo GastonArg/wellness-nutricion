@@ -34,9 +34,6 @@ public class ApplicationDbContext : DbContext
     public DbSet<TextoConsentimiento> TextosConsentimiento => Set<TextoConsentimiento>();
     public DbSet<Administrador> Administradores => Set<Administrador>();
 
-    // Fuera de alcance por ahora (ver Models/Pago.cs).
-    public DbSet<Pago> Pagos => Set<Pago>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -45,7 +42,6 @@ public class ApplicationDbContext : DbContext
         ConfigurarSeguimiento(modelBuilder);
         ConfigurarTestEfca(modelBuilder);
         ConfigurarCatalogos(modelBuilder);
-        ConfigurarPago(modelBuilder);
 
         DatosIniciales.Cargar(modelBuilder);
 
@@ -278,33 +274,6 @@ public class ApplicationDbContext : DbContext
         transicion.HasOne(t => t.EstadoDestino)
             .WithMany()
             .HasForeignKey(t => t.EstadoDestinoId)
-            .OnDelete(DeleteBehavior.Restrict);
-    }
-
-    private static void ConfigurarPago(ModelBuilder modelBuilder)
-    {
-        var pago = modelBuilder.Entity<Pago>();
-
-        pago.Property(p => p.Id).ValueGeneratedNever();
-
-        pago.HasOne(p => p.Cliente)
-            .WithMany()
-            .HasForeignKey(p => p.ClienteId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        pago.HasOne(p => p.Plan)
-            .WithMany()
-            .HasForeignKey(p => p.PlanId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        pago.HasOne(p => p.TestEfca)
-            .WithMany()
-            .HasForeignKey(p => p.TestEfcaId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        pago.HasOne(p => p.Administrador)
-            .WithMany()
-            .HasForeignKey(p => p.RegistradoPor)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

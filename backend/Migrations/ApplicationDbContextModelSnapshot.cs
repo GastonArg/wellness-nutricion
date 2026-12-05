@@ -732,63 +732,6 @@ namespace WellnessNutricion.Api.Migrations
                         });
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.Pago", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("ClienteId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("ComprobanteUrl")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("ConfirmadoEn")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("CreadoEn")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("MetodoRegistro")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Moneda")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<decimal>("Monto")
-                        .HasColumnType("numeric");
-
-                    b.Property<string>("Notas")
-                        .HasColumnType("text");
-
-                    b.Property<int>("PlanId")
-                        .HasColumnType("integer");
-
-                    b.Property<int?>("RegistradoPor")
-                        .HasColumnType("integer");
-
-                    b.Property<Guid?>("TestEfcaId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ClienteId");
-
-                    b.HasIndex("PlanId");
-
-                    b.HasIndex("RegistradoPor");
-
-                    b.HasIndex("TestEfcaId");
-
-                    b.ToTable("Pago");
-                });
-
             modelBuilder.Entity("WellnessNutricion.Api.Models.Plan", b =>
                 {
                     b.Property<int>("Id")
@@ -1644,39 +1587,6 @@ namespace WellnessNutricion.Api.Migrations
                     b.Navigation("Administrador");
 
                     b.Navigation("Cliente");
-                });
-
-            modelBuilder.Entity("WellnessNutricion.Api.Models.Pago", b =>
-                {
-                    b.HasOne("WellnessNutricion.Api.Models.Cliente", "Cliente")
-                        .WithMany()
-                        .HasForeignKey("ClienteId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("WellnessNutricion.Api.Models.Plan", "Plan")
-                        .WithMany()
-                        .HasForeignKey("PlanId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("WellnessNutricion.Api.Models.Administrador", "Administrador")
-                        .WithMany()
-                        .HasForeignKey("RegistradoPor")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.HasOne("WellnessNutricion.Api.Models.TestEfca", "TestEfca")
-                        .WithMany()
-                        .HasForeignKey("TestEfcaId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("Administrador");
-
-                    b.Navigation("Cliente");
-
-                    b.Navigation("Plan");
-
-                    b.Navigation("TestEfca");
                 });
 
             modelBuilder.Entity("WellnessNutricion.Api.Models.PlanDetallePlan", b =>
