@@ -68,7 +68,7 @@ public class ClientesController : ControllerBase
         clienteExistente.Nombre = cliente.Nombre;
         clienteExistente.Email = cliente.Email;
         clienteExistente.Telefono = cliente.Telefono;
-        clienteExistente.Edad = cliente.Edad;
+        clienteExistente.FechaNacimiento = cliente.FechaNacimiento;
         clienteExistente.Objetivo = cliente.Objetivo;
         clienteExistente.Estado = cliente.Estado;
         clienteExistente.FenotipoCodigo = cliente.FenotipoCodigo;

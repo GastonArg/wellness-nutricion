@@ -13,8 +13,4 @@ public class CatalogoPregunta
     public bool Invertida { get; set; }
 
     public bool Activa { get; set; } = true;
-
-    // Respuestas asociadas a esta pregunta.
-    public ICollection<TestRespuesta> Respuestas { get; set; }
-        = new List<TestRespuesta>();
 }

@@ -9,7 +9,7 @@ public class Pago
 
     public Guid PlanId { get; set; }
 
-    public Guid? TestSesionId { get; set; }
+    public Guid? TestEfcaId { get; set; }
 
     public string MetodoRegistro { get; set; } = "manual";
 
@@ -33,7 +33,7 @@ public class Pago
 
     public Plan Plan { get; set; } = null!;
 
-    public TestSesion? TestSesion { get; set; }
+    public TestEfca? TestEfca { get; set; }
 
     public Administrador? Administrador { get; set; }
 }

@@ -22,7 +22,63 @@ namespace WellnessNutricion.Api.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.Cliente", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Administrador", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.ToTable("Administradores");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.CatalogoFenotipo", b =>
+                {
+                    b.Property<string>("Codigo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescAlto")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescBajo")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescMedio")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("PuntajeMax")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UmbralBajo")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("UmbralMedio")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Codigo");
+
+                    b.ToTable("CatalogoFenotipos");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.CatalogoPregunta", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -30,14 +86,35 @@ namespace WellnessNutricion.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("Activa")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Fenotipo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Invertida")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Texto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CatalogoPreguntas");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Cliente", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("ActualizadoEn")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreadoEn")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<int?>("Edad")
-                        .HasColumnType("integer");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -47,11 +124,14 @@ namespace WellnessNutricion.Api.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTime?>("FechaContacto")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly?>("FechaContacto")
+                        .HasColumnType("date");
 
-                    b.Property<DateTime>("FechaInscripcion")
-                        .HasColumnType("timestamp with time zone");
+                    b.Property<DateOnly>("FechaInscripcion")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly?>("FechaNacimiento")
+                        .HasColumnType("date");
 
                     b.Property<string>("FenotipoCodigo")
                         .HasColumnType("text");
@@ -82,6 +162,7 @@ namespace WellnessNutricion.Api.Migrations
                         .HasColumnType("text");
 
                     b.Property<string>("Objetivo")
+                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<Guid?>("PlanId")
@@ -95,85 +176,292 @@ namespace WellnessNutricion.Api.Migrations
                     b.ToTable("Clientes");
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.TestRespuesta", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Consentimiento", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<bool>("Aceptado")
+                        .HasColumnType("boolean");
 
-                    b.Property<DateTime>("CreadoEn")
+                    b.Property<DateTime?>("AceptadoEn")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("NumeroPregunta")
-                        .HasColumnType("integer");
+                    b.Property<string>("IpOrigen")
+                        .HasColumnType("text");
 
-                    b.Property<int>("TestSesionId")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("TestEfcaId")
+                        .HasColumnType("uuid");
 
-                    b.Property<int>("ValorRespuesta")
+                    b.Property<string>("VersionTexto")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestEfcaId")
+                        .IsUnique();
+
+                    b.ToTable("Consentimientos");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.DetallePlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Posicion")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TestSesionId", "NumeroPregunta")
-                        .IsUnique();
-
-                    b.ToTable("TestRespuestas", t =>
-                        {
-                            t.HasCheckConstraint("CK_TestRespuestas_NumeroPregunta", "\"NumeroPregunta\" BETWEEN 1 AND 16");
-
-                            t.HasCheckConstraint("CK_TestRespuestas_ValorRespuesta", "\"ValorRespuesta\" BETWEEN 1 AND 5");
-                        });
+                    b.ToTable("DetallesPlan");
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.TestSesion", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.HistorialActividad", b =>
                 {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
 
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+                    b.Property<string>("Accion")
+                        .IsRequired()
+                        .HasColumnType("text");
 
-                    b.Property<int>("ClienteId")
-                        .HasColumnType("integer");
+                    b.Property<Guid?>("AdministradorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdministradorId");
+
+                    b.HasIndex("ClienteId");
+
+                    b.ToTable("HistorialesActividad");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Pago", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ComprobanteUrl")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("ConfirmadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Estado")
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<DateTime?>("FechaFinalizacion")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<DateTime>("FechaInicio")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("FenotipoPredominante")
+                    b.Property<string>("MetodoRegistro")
+                        .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<string>("NivelPredominante")
+                    b.Property<string>("Moneda")
+                        .IsRequired()
                         .HasColumnType("text");
+
+                    b.Property<decimal>("Monto")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Notas")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("RegistradoPor")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TestEfcaId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("ClienteId");
 
-                    b.ToTable("TestSesiones");
+                    b.HasIndex("PlanId");
+
+                    b.HasIndex("RegistradoPor");
+
+                    b.HasIndex("TestEfcaId");
+
+                    b.ToTable("Pagos");
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.TestRespuesta", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Plan", b =>
                 {
-                    b.HasOne("WellnessNutricion.Api.Models.TestSesion", "TestSesion")
-                        .WithMany("Respuestas")
-                        .HasForeignKey("TestSesionId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Activo")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Moneda")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Precio")
+                        .HasColumnType("numeric");
+
+                    b.Property<string>("Tier")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Planes");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.TestEfca", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("FenotipoPredominante")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Momento")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("NivelPredominante")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("RealizadoEn")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.ToTable("TestsEfca");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.TestResultadosFenotipo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("EsPredominante")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("FenotipoCodigo")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Nivel")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Puntaje")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TestEfcaId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FenotipoCodigo");
+
+                    b.HasIndex("TestEfcaId", "FenotipoCodigo")
+                        .IsUnique();
+
+                    b.ToTable("TestResultadosFenotipos");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Consentimiento", b =>
+                {
+                    b.HasOne("WellnessNutricion.Api.Models.TestEfca", "TestEfca")
+                        .WithOne("Consentimiento")
+                        .HasForeignKey("WellnessNutricion.Api.Models.Consentimiento", "TestEfcaId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("TestSesion");
+                    b.Navigation("TestEfca");
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.TestSesion", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.HistorialActividad", b =>
+                {
+                    b.HasOne("WellnessNutricion.Api.Models.Administrador", "Administrador")
+                        .WithMany()
+                        .HasForeignKey("AdministradorId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WellnessNutricion.Api.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Administrador");
+
+                    b.Navigation("Cliente");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.Pago", b =>
+                {
+                    b.HasOne("WellnessNutricion.Api.Models.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WellnessNutricion.Api.Models.Plan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WellnessNutricion.Api.Models.Administrador", "Administrador")
+                        .WithMany()
+                        .HasForeignKey("RegistradoPor")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("WellnessNutricion.Api.Models.TestEfca", "TestEfca")
+                        .WithMany()
+                        .HasForeignKey("TestEfcaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Administrador");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Plan");
+
+                    b.Navigation("TestEfca");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.TestEfca", b =>
                 {
                     b.HasOne("WellnessNutricion.Api.Models.Cliente", "Cliente")
                         .WithMany()
@@ -184,9 +472,28 @@ namespace WellnessNutricion.Api.Migrations
                     b.Navigation("Cliente");
                 });
 
-            modelBuilder.Entity("WellnessNutricion.Api.Models.TestSesion", b =>
+            modelBuilder.Entity("WellnessNutricion.Api.Models.TestResultadosFenotipo", b =>
                 {
-                    b.Navigation("Respuestas");
+                    b.HasOne("WellnessNutricion.Api.Models.CatalogoFenotipo", "Fenotipo")
+                        .WithMany()
+                        .HasForeignKey("FenotipoCodigo")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("WellnessNutricion.Api.Models.TestEfca", "TestEfca")
+                        .WithMany()
+                        .HasForeignKey("TestEfcaId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Fenotipo");
+
+                    b.Navigation("TestEfca");
+                });
+
+            modelBuilder.Entity("WellnessNutricion.Api.Models.TestEfca", b =>
+                {
+                    b.Navigation("Consentimiento");
                 });
 #pragma warning restore 612, 618
         }

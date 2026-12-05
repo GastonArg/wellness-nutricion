@@ -14,9 +14,7 @@ public class ApplicationDbContext : DbContext
 
     public DbSet<Cliente> Clientes { get; set; }
 
-    public DbSet<TestSesion> TestSesiones { get; set; }
-
-    public DbSet<TestRespuesta> TestRespuestas { get; set; }
+    public DbSet<TestEfca> TestsEfca { get; set; }
 
     public DbSet<CatalogoPregunta> CatalogoPreguntas { get; set; }
 
@@ -43,54 +41,29 @@ public class ApplicationDbContext : DbContext
         modelBuilder.Entity<Cliente>()
             .Property(c => c.Id).ValueGeneratedNever();
 
-        modelBuilder.Entity<TestSesion>()
+        modelBuilder.Entity<TestEfca>()
             .Property(s => s.Id).ValueGeneratedNever();
-
-        modelBuilder.Entity<TestRespuesta>()
-            .Property(r => r.Id).ValueGeneratedNever();
 
         modelBuilder.Entity<TestResultadosFenotipo>()
             .Property(r => r.Id).ValueGeneratedNever();
 
-        // Cliente -> TestSesion
-        modelBuilder.Entity<TestSesion>()
+        // Cliente -> TestEfca
+        modelBuilder.Entity<TestEfca>()
             .HasOne(s => s.Cliente)
             .WithMany()
             .HasForeignKey(s => s.ClienteId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // TestSesion -> TestRespuesta
-        modelBuilder.Entity<TestRespuesta>()
-            .HasOne(r => r.TestSesion)
-            .WithMany(s => s.Respuestas)
-            .HasForeignKey(r => r.TestSesionId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        // CatalogoPregunta -> TestRespuesta
-        modelBuilder.Entity<TestRespuesta>()
-            .HasOne(r => r.Pregunta)
-            .WithMany(p => p.Respuestas)
-            .HasForeignKey(r => r.PreguntaId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        // Una pregunta por sesión.
-        modelBuilder.Entity<TestRespuesta>()
-            .HasIndex(r => new { r.TestSesionId, r.PreguntaId })
-            .IsUnique();
-
-        // Restricción: respuesta entre 1 y 5.
-        modelBuilder.Entity<TestRespuesta>()
-            .ToTable(t => t.HasCheckConstraint(
-                "CK_TestRespuestas_Valor",
-                "\"Valor\" BETWEEN 1 AND 5"
-            ));
-
-        // TestSesion -> TestResultadosFenotipo
+        // TestEfca -> TestResultadosFenotipo
         modelBuilder.Entity<TestResultadosFenotipo>()
-            .HasOne(r => r.TestSesion)
+            .HasOne(r => r.TestEfca)
             .WithMany()
-            .HasForeignKey(r => r.TestSesionId)
+            .HasForeignKey(r => r.TestEfcaId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        // CatalogoFenotipo usa el código como clave.
+        modelBuilder.Entity<CatalogoFenotipo>()
+            .HasKey(f => f.Codigo);
 
         // CatalogoFenotipo -> TestResultadosFenotipo
         modelBuilder.Entity<TestResultadosFenotipo>()
@@ -99,9 +72,9 @@ public class ApplicationDbContext : DbContext
             .HasForeignKey(r => r.FenotipoCodigo)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Un resultado por fenotipo en cada sesión.
+        // Un resultado por fenotipo en cada test.
         modelBuilder.Entity<TestResultadosFenotipo>()
-            .HasIndex(r => new { r.TestSesionId, r.FenotipoCodigo })
+            .HasIndex(r => new { r.TestEfcaId, r.FenotipoCodigo })
             .IsUnique();
 
         // IDs UUID generados desde C#.
@@ -128,9 +101,9 @@ public class ApplicationDbContext : DbContext
             .ValueGeneratedNever();
 
         modelBuilder.Entity<Consentimiento>()
-            .HasOne(c => c.TestSesion)
+            .HasOne(c => c.TestEfca)
             .WithOne(s => s.Consentimiento)
-            .HasForeignKey<Consentimiento>(c => c.TestSesionId)
+            .HasForeignKey<Consentimiento>(c => c.TestEfcaId)
             .OnDelete(DeleteBehavior.Restrict);
         
         // Pago
@@ -151,9 +124,9 @@ public class ApplicationDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Pago>()
-            .HasOne(p => p.TestSesion)
+            .HasOne(p => p.TestEfca)
             .WithMany()
-            .HasForeignKey(p => p.TestSesionId)
+            .HasForeignKey(p => p.TestEfcaId)
             .OnDelete(DeleteBehavior.Restrict);
 
         modelBuilder.Entity<Pago>()

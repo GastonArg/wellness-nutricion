@@ -5,7 +5,7 @@ public class Consentimiento
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
-    public Guid TestSesionId { get; set; }
+    public Guid TestEfcaId { get; set; }
 
     public string VersionTexto { get; set; } = string.Empty;
 
@@ -15,5 +15,5 @@ public class Consentimiento
 
     public string? IpOrigen { get; set; }
 
-    public TestSesion TestSesion { get; set; } = null!;
+    public TestEfca TestEfca { get; set; } = null!;
 }
