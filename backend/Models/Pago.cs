@@ -1,13 +1,16 @@
 
 namespace WellnessNutricion.Api.Models;
 
+// Fuera de alcance por ahora: el modelo V5.0 registra el pago solo con
+// Cliente.PagoRecibido y Cliente.FechaPago. Se conserva para una etapa futura.
+
 public class Pago
 {
     public Guid Id { get; set; } = Guid.NewGuid();
 
     public Guid ClienteId { get; set; }
 
-    public Guid PlanId { get; set; }
+    public int PlanId { get; set; }
 
     public Guid? TestEfcaId { get; set; }
 
@@ -23,7 +26,7 @@ public class Pago
 
     public string? Notas { get; set; }
 
-    public Guid? RegistradoPor { get; set; }
+    public int? RegistradoPor { get; set; }
 
     public DateTime CreadoEn { get; set; } = DateTime.UtcNow;
 
