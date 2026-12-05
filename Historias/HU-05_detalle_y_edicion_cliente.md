@@ -11,9 +11,10 @@
 
 - **CA-01** — **Dado** un cliente en la grilla, **cuando** elijo ⋮ → Ver detalle, **entonces** se abre el modal en la solapa Principal con todos los campos en solo lectura y un botón para pasar a Editar.
 - **CA-02** — **Dado** el modal en modo edición, **cuando** cambio el plan de Sin definir a Premium y guardo, **entonces** se guarda y la auditoría registra "Plan: Sin definir → Premium".
-- **CA-03** — **Dado** el modal en modo edición, **cuando** dejo vacío el correo o el teléfono, **entonces** no se guarda y veo el error.
-- **CA-04** — **Dado** que otra administradora modificó el cliente después de que lo abrí, **cuando** guardo, **entonces** se me avisa que el registro cambió.
-- **CA-05** — **Dado** un error de red al guardar, **cuando** guardo, **entonces** veo un mensaje y el modal queda abierto con mis datos.
+- **CA-03** — **Dado** el modal en modo edición, **cuando** dejo vacío el correo o el teléfono, o el teléfono es inválido, **entonces** no se guarda y veo el error.
+- **CA-04** — **Dado** un cliente con teléfono `+5493428999567`, **cuando** abro la edición, **entonces** veo el código de área `342` y el número `8999567` en sus dos campos.
+- **CA-05** — **Dado** que otra administradora modificó el cliente después de que lo abrí, **cuando** guardo, **entonces** se me avisa que el registro cambió.
+- **CA-06** — **Dado** un error de red al guardar, **cuando** guardo, **entonces** veo un mensaje y el modal queda abierto con mis datos.
 
 ## Notas
 

@@ -10,10 +10,11 @@
 ## Criterios de aceptación
 
 - **CA-01** — **Dado** el formulario "+ Agregar persona", **cuando** completo nombre, correo válido, teléfono y guardo, **entonces** el cliente aparece en la grilla con `Origen = manual` y la auditoría registra "Persona agregada (estado inicial: X)" con mi nombre.
-- **CA-02** — **Dado** el formulario de alta, **cuando** dejo vacío el nombre, el correo o el teléfono, o pongo un correo inválido, **entonces** veo el error en ese campo y no se crea el cliente.
-- **CA-03** — **Dado** el formulario de alta, **cuando** elijo un estado inicial (Inscripto, Activo, Pausado o Finalizado), **entonces** se guarda con ese estado.
-- **CA-04** — **Dado** un correo que ya pertenece a un cliente, **cuando** intento darlo de alta, **entonces** se me avisa y se me ofrece abrir el cliente existente.
-- **CA-05** — **Dado** que no indico fecha de inscripción, **cuando** guardo, **entonces** se usa la fecha del día.
+- **CA-02** — **Dado** el formulario de alta, **cuando** dejo vacío el nombre, el correo o el teléfono, pongo un correo inválido o un teléfono cuyo código de área + número no suman 10 dígitos, **entonces** veo el error en ese campo y no se crea el cliente.
+- **CA-03** — **Dado** el formulario de alta, **cuando** cargo el teléfono en sus dos campos (código de área y número), **entonces** se guarda normalizado en E.164 y la grilla lo muestra legible, con enlace a WhatsApp.
+- **CA-04** — **Dado** el formulario de alta, **cuando** elijo un estado inicial (Inscripto, Activo, Pausado o Finalizado), **entonces** se guarda con ese estado.
+- **CA-05** — **Dado** un correo que ya pertenece a un cliente, **cuando** intento darlo de alta, **entonces** se me avisa y se me ofrece abrir el cliente existente.
+- **CA-06** — **Dado** que no indico fecha de inscripción, **cuando** guardo, **entonces** se usa la fecha del día.
 
 ## Notas
 
