@@ -1,6 +1,6 @@
 # Spec 03 — Portal de Administración: gestión de clientes, pago y seguimiento manual
 
-**Versión:** 1.2 · **Prototipo base:** `Administracion_WN (6).html` · **Modelo:** `modelo_datos_V5.0.md` · **Reemplaza a:** `Product_Spec_Administracion_WN` y a las versiones anteriores de la spec del Portal
+**Versión:** 1.3 · **Prototipo base:** `Administracion_WN (6).html` · **Modelo:** `modelo_datos_V5.0.md` · **Reemplaza a:** `Product_Spec_Administracion_WN` y a las versiones anteriores de la spec del Portal
 
 ## Necesidad que se quiere resolver
 
@@ -20,7 +20,7 @@ Que las administradoras vean, en una sola grilla y en menos de dos clics, el est
 
 ### Incluye
 - **Acceso** restringido al equipo y registro de quién actúa.
-- **Panel de clientes**: indicadores (Total registrados, Programa activo, Inscriptos sin iniciar, Pago pendiente), búsqueda por nombre, filtros por estado y por pago pendiente, y grilla.
+- **Panel de clientes**: indicadores (Total registrados, Programa activo, Inscriptos sin iniciar, Pago pendiente), búsqueda por nombre, filtro por estado y grilla.
 - **Alta manual** de un cliente en cualquier estado inicial.
 - **Clientes que vienen del test web**: aparecen automáticamente como Inscripto, con fenotipo, plan elegido (si lo eligió) y origen; se destacan como "Nuevos desde la web" hasta que alguien los revise.
 - **Detalle** (solo lectura) y **edición** en un modal con dos solapas: **Principal** e **Historial**.
@@ -50,7 +50,7 @@ Que las administradoras vean, en una sola grilla y en menos de dos clics, el est
 **B. Grilla**
 2. Columnas: **Cliente** (nombre y fenotipo), **Email**, **Tel**, **Plan**, **Estado visible**, **Última acción** (tipo y fecha), **Próxima acción**, **Fecha Programada** y **menú de acciones** (⋮: Ver detalle, Editar). Las columnas se muestran siempre, aun sin registros.
 3. **Estado visible** (derivado): *Pago pendiente*, *Pago realizado*, *Programa en proceso*, *Programa finalizado*, según pago y estado (ver reglas).
-4. Puede buscar por nombre y filtrar por estado (Inscripto, Activo, Pausado, Finalizado) o por "Pago pendiente".
+4. Puede buscar por nombre y filtrar por estado (Inscripto, Activo, Pausado, Finalizado). No hay filtro por "Pago pendiente"; ese dato se ve en el indicador del panel y en el estado visible de cada fila.
 
 **C. Alta manual**
 5. Hace clic en **+ Agregar persona**. Completa nombre, correo y teléfono (obligatorios), fenotipo, plan, estado inicial (libre), fecha de inscripción (hoy por defecto) y notas. Guarda.
@@ -113,7 +113,7 @@ Mail de Bienvenida · Mail programa completo · Mail con Menu · Consulta Recibi
 - **CA-01** — **Dado** que inicio sesión, **cuando** se carga el panel, **entonces** veo los 4 indicadores y la grilla con sus columnas, aun sin clientes.
 - **CA-02** — **Dado** que un cliente completó el test web, **cuando** abro la grilla, **entonces** aparece como Inscripto, con su fenotipo, origen "test" y la etiqueta "Nuevo desde la web".
 - **CA-03** — **Dado** que busco "walter", **cuando** escribo, **entonces** la grilla filtra por nombre sin distinguir mayúsculas.
-- **CA-04** — **Dado** que filtro por "Pago pendiente", **cuando** se aplica, **entonces** solo veo clientes con pago no recibido que no están Finalizados.
+- **CA-04** — **Dado** que filtro por estado Activo, **cuando** se aplica, **entonces** solo veo clientes en estado Activo; no existe un filtro por "Pago pendiente".
 - **CA-05** — **Dado** un alta manual con nombre, correo o teléfono vacío (o un correo con formato inválido), **cuando** guardo, **entonces** veo el error del campo correspondiente y no se crea el cliente.
 - **CA-06** — **Dado** un alta manual válida, **cuando** guardo, **entonces** el cliente aparece en la grilla y la auditoría muestra "Persona agregada (estado inicial: …)" con mi nombre.
 - **CA-07** — **Dado** un cliente Inscripto sin pago, **cuando** intento pasarlo a Activo, **entonces** se bloquea con el mensaje de pago requerido.
