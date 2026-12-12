@@ -6,12 +6,23 @@
 
 .clientes-error button {
   margin-top: 12px;
-  padding: 10px 20px;
-  border: none;
+}
+
+.clientes-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.clientes-aviso:not(:empty) {
+  margin-top: 16px;
+  padding: 10px 14px;
   border-radius: 8px;
-  background: var(--p-salvia);
-  color: #fff;
-  cursor: pointer;
+  background: #e1ebe0;
+  color: #34593f;
+  font-size: 0.875rem;
 }
 
 /* ── Indicadores ── */

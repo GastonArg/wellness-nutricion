@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { obtenerPanel, type EstadoVisible, type PanelClientes } from '../api/clientes'
 import { ErrorSinSesion } from '../api/sesion'
 import { formatearFecha, normalizarBusqueda } from '../lib/formato'
 import { enlaceWhatsApp, formatearTelefono } from '../lib/telefono'
+import { AltaClienteDialogo } from './AltaClienteDialogo'
 import { MenuCliente } from './MenuCliente'
 import './ClientesPage.css'
 
@@ -22,6 +23,18 @@ export function ClientesPage() {
   const [intento, setIntento] = useState(0)
   const [busqueda, setBusqueda] = useState('')
   const [estadoId, setEstadoId] = useState('')
+  const [dandoAlta, setDandoAlta] = useState(false)
+  const [aviso, setAviso] = useState('')
+
+  const alVencer = useCallback(
+    () => navegar('/ingreso', { replace: true, state: { vencio: true } }),
+    [navegar],
+  )
+
+  function recargar() {
+    setError(false)
+    setIntento((n) => n + 1)
+  }
 
   useEffect(() => {
     let vigente = true
@@ -32,7 +45,7 @@ export function ClientesPage() {
       .catch((causa: unknown) => {
         if (!vigente) return
         if (causa instanceof ErrorSinSesion) {
-          navegar('/ingreso', { replace: true, state: { vencio: true } })
+          alVencer()
         } else {
           setError(true)
         }
@@ -40,26 +53,22 @@ export function ClientesPage() {
     return () => {
       vigente = false
     }
-  }, [navegar, intento])
+  }, [alVencer, intento])
+
+  const avisoError = error && (
+    <div className="clientes-error" role="alert">
+      <p>No pudimos cargar los clientes. Revisá tu conexión.</p>
+      <button type="button" className="boton-portal" onClick={recargar}>
+        Reintentar
+      </button>
+    </div>
+  )
 
   if (!panel) {
     return (
       <>
         <h1>Clientes</h1>
-        {error ? (
-          <div className="clientes-error" role="alert">
-            <p>No pudimos cargar los clientes. Revisá tu conexión.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setError(false)
-                setIntento((n) => n + 1)
-              }}
-            >
-              Reintentar
-            </button>
-          </div>
-        ) : (
+        {avisoError || (
           <p className="clientes-cargando" role="status">
             Cargando…
           </p>
@@ -68,7 +77,7 @@ export function ClientesPage() {
     )
   }
 
-  const { indicadores, estados } = panel
+  const { indicadores, catalogos } = panel
   const buscado = normalizarBusqueda(busqueda)
   const visibles = panel.clientes.filter(
     (c) =>
@@ -78,7 +87,46 @@ export function ClientesPage() {
 
   return (
     <>
-      <h1>Clientes</h1>
+      <div className="clientes-titulo">
+        <h1>Clientes</h1>
+        <button
+          type="button"
+          className="boton-portal"
+          onClick={() => {
+            setAviso('')
+            setDandoAlta(true)
+          }}
+        >
+          + Agregar persona
+        </button>
+      </div>
+      <p className="clientes-aviso" role="status">
+        {aviso}
+      </p>
+      {avisoError}
+
+      {dandoAlta && (
+        <AltaClienteDialogo
+          catalogos={catalogos}
+          onCerrar={() => setDandoAlta(false)}
+          onSesionVencida={alVencer}
+          onGuardado={(nombre) => {
+            // Sin filtros, para que la persona recién agregada se vea en la grilla.
+            setBusqueda('')
+            setEstadoId('')
+            setDandoAlta(false)
+            setAviso(`Agregaste a ${nombre}.`)
+            recargar()
+          }}
+          onVerExistente={(nombre) => {
+            // Con HU-05 va a abrir su ficha; por ahora la muestra en la grilla.
+            setBusqueda(nombre)
+            setEstadoId('')
+            setDandoAlta(false)
+            recargar()
+          }}
+        />
+      )}
 
       <dl className="indicadores">
         <Indicador nombre="Total registrados" valor={indicadores.total} />
@@ -101,7 +149,7 @@ export function ClientesPage() {
           onChange={(e) => setEstadoId(e.target.value)}
         >
           <option value="">Todos los estados</option>
-          {estados.map((e) => (
+          {catalogos.estados.map((e) => (
             <option key={e.id} value={e.id}>
               {e.descripcion}
             </option>

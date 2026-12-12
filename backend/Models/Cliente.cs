@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using WellnessNutricion.Api.Services;
 
 namespace WellnessNutricion.Api.Models;
 
@@ -33,7 +34,7 @@ public class Cliente
     public int? PlanId { get; set; }
 
     public DateOnly FechaInscripcion { get; set; }
-        = DateOnly.FromDateTime(DateTime.UtcNow);
+        = FechaArgentina.Hoy();
 
     // Único registro del pago (no hay tabla de pagos en la V5.0).
     public bool PagoRecibido { get; set; }

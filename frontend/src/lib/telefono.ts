@@ -3,7 +3,7 @@ import { isPossiblePhoneNumber, parsePhoneNumberFromString } from 'libphonenumbe
 // Formato del teléfono (modelo V5.0, regla 4.8). Mismas reglas que el servidor
 // (backend/Services/Telefono.cs), que es el que decide.
 
-export const TELEFONO_VACIO = 'Ingresá tu WhatsApp o teléfono.'
+export const TELEFONO_VACIO = 'Ingresá el WhatsApp o teléfono.'
 export const TELEFONO_INVALIDO = 'Revisá el código de área y el número (sin 0 ni 15)'
 
 const DIGITOS = 10

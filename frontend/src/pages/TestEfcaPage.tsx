@@ -3,12 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import {
   enviarTest,
   ErrorDemasiadosIntentos,
-  ErrorValidacion,
   obtenerFormulario,
   type FormularioTest,
 } from '../api/testEfca'
+import { ErrorValidacion } from '../api/errores'
 import { BloqueConsentimiento } from '../components/BloqueConsentimiento'
 import { CampoTelefono } from '../components/CampoTelefono'
+import { EMAIL_VALIDO, fechaMaximaNacimiento } from '../lib/validaciones'
 import { validarTelefono } from '../lib/telefono'
 import './TestEfcaPage.css'
 
@@ -20,7 +21,6 @@ const OPCIONES = [
   { valor: 5, texto: 'Siempre' },
 ]
 
-const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 type Campo = 'nombre' | 'email' | 'telefono' | 'fechaNacimiento' | 'objetivoId'
 
@@ -31,15 +31,6 @@ interface Datos {
   numeroTelefono: string
   fechaNacimiento: string
   objetivoId: string
-}
-
-// Fecha máxima de nacimiento para tener 18 años hoy (formato yyyy-mm-dd).
-function fechaMaximaNacimiento() {
-  const hoy = new Date()
-  const limite = new Date(hoy.getFullYear() - 18, hoy.getMonth(), hoy.getDate())
-  const mm = String(limite.getMonth() + 1).padStart(2, '0')
-  const dd = String(limite.getDate()).padStart(2, '0')
-  return `${limite.getFullYear()}-${mm}-${dd}`
 }
 
 export function TestEfcaPage() {

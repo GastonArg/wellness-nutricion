@@ -186,23 +186,12 @@ public class TestEfcaController : ControllerBase
         var telefono = Telefono.Normalizar(envio.CodigoArea, envio.NumeroTelefono);
         if (telefono is null)
         {
-            var vacio = string.IsNullOrWhiteSpace(envio.CodigoArea)
-                && string.IsNullOrWhiteSpace(envio.NumeroTelefono);
-            ModelState.AddModelError(nameof(Telefono), vacio ? Telefono.MensajeVacio : Telefono.MensajeInvalido);
+            ModelState.AddModelError(nameof(Telefono), Telefono.MensajeError(envio.CodigoArea, envio.NumeroTelefono));
         }
 
-        if (envio.FechaNacimiento is { } nacimiento)
+        if (FechaNacimiento.Validar(envio.FechaNacimiento, FechaArgentina.Hoy()) is { } errorFecha)
         {
-            var hoy = DateOnly.FromDateTime(DateTime.UtcNow);
-            if (nacimiento > hoy)
-            {
-                ModelState.AddModelError(nameof(envio.FechaNacimiento), "La fecha de nacimiento no puede ser futura.");
-            }
-            else if (nacimiento.AddYears(18) > hoy)
-            {
-                ModelState.AddModelError(nameof(envio.FechaNacimiento),
-                    "El programa es para personas adultas (18 años o más).");
-            }
+            ModelState.AddModelError(nameof(envio.FechaNacimiento), errorFecha);
         }
 
         if (envio.ObjetivoId is { } objetivoId

@@ -278,58 +278,6 @@
   color: var(--mid-gray);
 }
 
-.datos-grilla {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.campo {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-
-.campo.completo {
-  grid-column: 1 / -1;
-}
-
-.campo label {
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 1.5px;
-  text-transform: uppercase;
-  color: var(--sage-dark);
-}
-
-.campo input,
-.campo select {
-  width: 100%;
-  padding: 12px 16px;
-  border: 1.5px solid var(--border);
-  border-radius: 3px;
-  background: #fff;
-  font-size: 0.9rem;
-  color: var(--charcoal);
-  transition: border-color 0.2s;
-}
-
-.campo input:focus,
-.campo select:focus {
-  border-color: var(--sage);
-  outline: none;
-}
-
-.campo input[aria-invalid='true'] {
-  border-color: var(--terracotta);
-}
-
-.campo-error {
-  font-size: 0.78rem;
-  color: #a4502a;
-}
-
 .nota-privacidad {
   margin-top: 16px;
   font-size: 0.75rem;
@@ -604,7 +552,4 @@
     letter-spacing: 0;
   }
 
-  .datos-grilla {
-    grid-template-columns: 1fr;
-  }
 }

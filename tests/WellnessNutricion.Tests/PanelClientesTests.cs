@@ -26,7 +26,7 @@ public sealed class PanelClientesTests : IDisposable
         Assert.Empty(panel.Clientes);
         Assert.Equal(
             ["Inscripto", "Activo", "Pausado", "Finalizado"],
-            panel.Estados.Select(e => e.Descripcion));
+            panel.Catalogos.Estados.Select(e => e.Descripcion));
     }
 
     [Fact]

@@ -7,11 +7,16 @@ namespace WellnessNutricion.Api.Services;
 // celular y se guarda en E.164, ej. 342 + 8999567 => +5493428999567.
 public static partial class Telefono
 {
-    public const string MensajeVacio = "Ingresá tu WhatsApp o teléfono.";
+    public const string MensajeVacio = "Ingresá el WhatsApp o teléfono.";
     public const string MensajeInvalido = "Revisá el código de área y el número (sin 0 ni 15)";
 
     // Total de dígitos de código de área + número en Argentina.
     private const int Digitos = 10;
+
+    public static string MensajeError(string? codigoArea, string? numero) =>
+        string.IsNullOrWhiteSpace(codigoArea) && string.IsNullOrWhiteSpace(numero)
+            ? MensajeVacio
+            : MensajeInvalido;
 
     // Devuelve el teléfono normalizado, o null si no es válido.
     public static string? Normalizar(string? codigoArea, string? numero)
