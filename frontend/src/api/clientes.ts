@@ -68,7 +68,12 @@ export interface DatosCliente {
 export type AltaCliente = DatosCliente & { estadoId: number }
 
 // forzar: guardar aunque otra persona lo haya modificado desde que se abrió.
-export type EdicionCliente = DatosCliente & { version: string; forzar: boolean }
+export type EdicionCliente = DatosCliente & {
+  pagoRecibido: boolean
+  fechaPago: string | null
+  version: string
+  forzar: boolean
+}
 
 export interface ClienteDetalle {
   id: string

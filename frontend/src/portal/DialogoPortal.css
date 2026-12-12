@@ -59,6 +59,33 @@
   border-color: #a8455a;
 }
 
+.dialogo .campo input:disabled {
+  background: #f3f1ea;
+  color: var(--p-tinta-suave);
+}
+
+.campo-titulo {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--p-tinta-suave);
+}
+
+.dialogo .campo .casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.9rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.dialogo .casilla input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--p-salvia);
+}
+
 .dialogo .campo textarea {
   resize: vertical;
 }

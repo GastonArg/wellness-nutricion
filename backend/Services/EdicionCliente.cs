@@ -58,5 +58,23 @@ public static class EdicionCliente
         return cambios;
     }
 
+    // Registro manual del pago (HU-06). Sin fecha usa la del día; al desmarcarlo se borra.
+    // Devuelve el texto de auditoría, o null si no cambió nada.
+    public static string? AplicarPago(Cliente cliente, bool recibido, DateOnly? fecha, DateOnly hoy)
+    {
+        var (antesRecibido, antesFecha) = (cliente.PagoRecibido, cliente.FechaPago);
+        cliente.PagoRecibido = recibido;
+        cliente.FechaPago = recibido ? fecha ?? hoy : null;
+
+        return (antesRecibido, recibido) switch
+        {
+            (false, true) => $"Marcó: Pago recibido ({Fecha(cliente.FechaPago)})",
+            (true, false) => "Desmarcó: Pago recibido",
+            (true, true) when antesFecha != cliente.FechaPago =>
+                $"Fecha de pago: {Fecha(antesFecha)} → {Fecha(cliente.FechaPago)}",
+            _ => null,
+        };
+    }
+
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd'/'MM'/'yyyy");
 }

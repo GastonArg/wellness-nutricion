@@ -127,8 +127,16 @@ export function FichaClienteDialogo({
           onVerExistente={onVerExistente}
           onRecargar={recargar}
           onSesionVencida={onSesionVencida}
-          onEnviar={async (datos, forzar) => {
-            await editarCliente(id, { ...datos, version: cliente.version, forzar })
+          pagoInicial={{ recibido: cliente.pagoRecibido, fecha: cliente.fechaPago ?? '' }}
+          esActivo={cliente.estado === 'Activo'}
+          onEnviar={async (datos, pago, forzar) => {
+            await editarCliente(id, {
+              ...datos,
+              pagoRecibido: pago.recibido,
+              fechaPago: pago.fecha || null,
+              version: cliente.version,
+              forzar,
+            })
             onGuardado(datos.nombre)
           }}
         />

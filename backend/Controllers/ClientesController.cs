@@ -149,7 +149,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     }
 
     // PUT: api/clientes/{id}
-    // Edición de los datos (HU-05). El pago y el estado tienen sus propias reglas (HU-06 y HU-07).
+    // Edición de los datos (HU-05) y registro del pago (HU-06). El estado tiene sus propias reglas (HU-07).
     // 409: el correo es de otro cliente. 412: alguien lo modificó desde que se abrió la ficha;
     // se avisa sin bloquear, y con Forzar = true se guarda igual.
     [HttpPut("{id:guid}")]
@@ -170,6 +170,12 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             ModelState.AddModelError(nameof(edicion.FechaInscripcion), "Ingresá la fecha de inscripción.");
         }
 
+        var hoy = FechaArgentina.Hoy();
+        if (edicion.PagoRecibido == true && edicion.FechaPago > hoy)
+        {
+            ModelState.AddModelError(nameof(edicion.FechaPago), "La fecha de pago no puede ser futura.");
+        }
+
         var datos = await ValidarAsync(edicion, edicion.FechaInscripcion ?? default, cliente, ct);
         if (datos is null)
         {
@@ -187,6 +193,11 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         }
 
         var cambios = EdicionCliente.Aplicar(cliente, datos);
+        if (EdicionCliente.AplicarPago(cliente, edicion.PagoRecibido!.Value, edicion.FechaPago, hoy) is { } pago)
+        {
+            cambios.Add(pago);
+        }
+
         if (cambios.Count == 0)
         {
             return NoContent();
@@ -374,6 +385,11 @@ public record EdicionClienteSolicitud(
 
     [MaxLength(4000, ErrorMessage = "Las observaciones son demasiado largas.")]
     string? Observacion,
+
+    // Obligatorio: si faltara, no se puede tomar como "no pagó".
+    [Required(ErrorMessage = "Indicá si el pago está recibido.")]
+    bool? PagoRecibido,
+    DateOnly? FechaPago,
 
     // La que vino en la ficha: permite saber si alguien lo modificó mientras tanto.
     DateTime Version,
