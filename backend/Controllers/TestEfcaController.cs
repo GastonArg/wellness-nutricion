@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +12,7 @@ namespace WellnessNutricion.Api.Controllers;
 
 // Test EFCA público (spec 02): formulario, envío y resultado.
 [ApiController]
+[AllowAnonymous]
 [Route("api/test-efca")]
 public partial class TestEfcaController : ControllerBase
 {

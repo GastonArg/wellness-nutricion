@@ -23,19 +23,16 @@ builder.Services.AddScoped<RegistroTestEfca>();
 builder.Services.Configure<OpcionesTokenAcceso>(
     builder.Configuration.GetSection(OpcionesTokenAcceso.Seccion));
 
+// Portal: ingreso con Google y sesión de las administradoras (HU-02).
+builder.Services.AddSesionPortal(builder.Configuration, builder.Environment.IsDevelopment());
+
 // Protección contra envíos automatizados del test (spec 02, seguridad):
-// hasta 10 envíos cada 10 minutos por dirección IP.
+// hasta 10 envíos cada 10 minutos por dirección IP (20 para el ingreso al Portal).
 builder.Services.AddRateLimiter(opciones =>
 {
     opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    opciones.AddPolicy(TestEfcaController.PoliticaEnvio, contexto =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 10,
-                Window = TimeSpan.FromMinutes(10),
-            }));
+    opciones.AddPolicy(TestEfcaController.PoliticaEnvio, contexto => LimitePorIp(contexto, 10));
+    opciones.AddPolicy(SesionController.PoliticaIngreso, contexto => LimitePorIp(contexto, 20));
 });
 
 var app = builder.Build();
@@ -50,5 +47,20 @@ app.UseHttpsRedirection();
 
 app.UseRateLimiter();
 
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 app.Run();
+
+static RateLimitPartition<string> LimitePorIp(HttpContext contexto, int envios) =>
+    RateLimitPartition.GetFixedWindowLimiter(
+        contexto.Connection.RemoteIpAddress?.ToString() ?? "desconocida",
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = envios,
+            Window = TimeSpan.FromMinutes(10),
+        });
+
+// Visible para los tests de integración.
+public partial class Program;
