@@ -1,14 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using WellnessNutricion.Api.Controllers;
-using WellnessNutricion.Api.Data;
 using WellnessNutricion.Api.Services;
 
 namespace WellnessNutricion.Tests;
@@ -16,50 +8,27 @@ namespace WellnessNutricion.Tests;
 // HU-02: ingreso de las administradoras al Portal.
 public sealed class IngresoPortalTests : IDisposable
 {
-    private const string Sofia = "sofia@pendiente.local";
+    private const string Sofia = AppDePrueba.Sofia;
 
-    private readonly RelojDePrueba _reloj = new();
-    private readonly WebApplicationFactory<Program> _app;
-    private readonly HttpClient _cliente;
-
-    public IngresoPortalTests()
-    {
-        var nombreBase = Guid.NewGuid().ToString();
-
-        _app = new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
-        {
-            host.UseSetting("Google:ClientId", "id-de-prueba");
-            host.UseSetting("SesionPortal:MinutosInactividad", "30");
-            host.ConfigureTestServices(servicios =>
-            {
-                servicios.RemoveAll<DbContextOptions<ApplicationDbContext>>();
-                servicios.AddDbContext<ApplicationDbContext>(o => o.UseInMemoryDatabase(nombreBase));
-                servicios.AddSingleton<IVerificadorGoogle, GoogleDePrueba>();
-                servicios.PostConfigure<CookieAuthenticationOptions>(
-                    CookieAuthenticationDefaults.AuthenticationScheme, o => o.TimeProvider = _reloj);
-            });
-        });
-        _cliente = _app.CreateClient();
-
-        ConBase(db => db.Database.EnsureCreated());
-    }
+    private readonly AppDePrueba _app = new();
+    private HttpClient Cliente => _app.Cliente;
 
     [Fact]
     public async Task CA01_SinSesion_LaApiRechaza()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
     [Fact]
     public async Task CA01_UnaRutaCualquieraDelPortal_PideSesionPorDefecto()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/clientes")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/clientes")).StatusCode);
     }
 
     [Fact]
     public async Task ElTestEfca_SigueSiendoPublico()
     {
-        Assert.Equal(HttpStatusCode.OK, (await _cliente.GetAsync("/api/test-efca/formulario")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Cliente.GetAsync("/api/test-efca/formulario")).StatusCode);
     }
 
     [Theory]
@@ -74,7 +43,7 @@ public sealed class IngresoPortalTests : IDisposable
         Assert.Contains("httponly", cookie);
         Assert.Contains("samesite=strict", cookie);
 
-        var sesion = await _cliente.GetFromJsonAsync<SesionRespuesta>("/api/sesion");
+        var sesion = await Cliente.GetFromJsonAsync<SesionRespuesta>("/api/sesion");
         Assert.Equal("Sofia", sesion!.Nombre);
     }
 
@@ -84,7 +53,7 @@ public sealed class IngresoPortalTests : IDisposable
         Desactivar(Sofia);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await Ingresar(Sofia)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
     [Fact]
@@ -93,7 +62,7 @@ public sealed class IngresoPortalTests : IDisposable
         await Ingresar(Sofia);
         Desactivar(Sofia);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
     [Fact]
@@ -105,7 +74,7 @@ public sealed class IngresoPortalTests : IDisposable
     [Fact]
     public async Task ComprobanteInvalido_EsRechazado()
     {
-        Assert.Equal(HttpStatusCode.Unauthorized, (await Ingresar(GoogleDePrueba.Invalido)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Ingresar(AppDePrueba.CredencialInvalida)).StatusCode);
     }
 
     [Theory]
@@ -125,9 +94,9 @@ public sealed class IngresoPortalTests : IDisposable
     public async Task CA04_SinActividad_LaSesionVence()
     {
         await Ingresar(Sofia);
-        _reloj.Avanzar(TimeSpan.FromMinutes(31));
+        _app.AvanzarReloj(TimeSpan.FromMinutes(31));
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
     [Fact]
@@ -136,57 +105,28 @@ public sealed class IngresoPortalTests : IDisposable
         await Ingresar(Sofia);
 
         // Uso temprano (minuto 10) y después 29 minutos quieta: todavía no venció.
-        _reloj.Avanzar(TimeSpan.FromMinutes(10));
-        Assert.Equal(HttpStatusCode.OK, (await _cliente.GetAsync("/api/sesion")).StatusCode);
-        _reloj.Avanzar(TimeSpan.FromMinutes(29));
-        Assert.Equal(HttpStatusCode.OK, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        _app.AvanzarReloj(TimeSpan.FromMinutes(10));
+        Assert.Equal(HttpStatusCode.OK, (await Cliente.GetAsync("/api/sesion")).StatusCode);
+        _app.AvanzarReloj(TimeSpan.FromMinutes(29));
+        Assert.Equal(HttpStatusCode.OK, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
     [Fact]
     public async Task CerrarSesion_CortaElAcceso()
     {
         await Ingresar(Sofia);
-        await _cliente.DeleteAsync("/api/sesion");
+        await Cliente.DeleteAsync("/api/sesion");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await _cliente.GetAsync("/api/sesion")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await Cliente.GetAsync("/api/sesion")).StatusCode);
     }
 
-    public void Dispose()
-    {
-        _cliente.Dispose();
-        _app.Dispose();
-    }
+    public void Dispose() => _app.Dispose();
 
-    private Task<HttpResponseMessage> Ingresar(string email) =>
-        _cliente.PostAsJsonAsync("/api/sesion/google", new { credencial = email });
+    private Task<HttpResponseMessage> Ingresar(string email) => _app.Ingresar(email);
 
-    private void Desactivar(string email) => ConBase(db =>
+    private void Desactivar(string email) => _app.ConBase(db =>
     {
         db.Administradores.Single(a => a.Email == email).EstaActivo = false;
         db.SaveChanges();
     });
-
-    private void ConBase(Action<ApplicationDbContext> accion)
-    {
-        using var alcance = _app.Services.CreateScope();
-        accion(alcance.ServiceProvider.GetRequiredService<ApplicationDbContext>());
-    }
-
-    // Simula a Google: la "credencial" es directamente el email de la cuenta.
-    private sealed class GoogleDePrueba : IVerificadorGoogle
-    {
-        public const string Invalido = "invalido";
-
-        public Task<string?> ObtenerEmailAsync(string credencial) =>
-            Task.FromResult(credencial == Invalido ? null : credencial);
-    }
-
-    private sealed class RelojDePrueba : TimeProvider
-    {
-        private DateTimeOffset _ahora = DateTimeOffset.UtcNow;
-
-        public override DateTimeOffset GetUtcNow() => _ahora;
-
-        public void Avanzar(TimeSpan tiempo) => _ahora += tiempo;
-    }
 }

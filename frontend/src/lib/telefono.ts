@@ -1,4 +1,4 @@
-import { isPossiblePhoneNumber } from 'libphonenumber-js'
+import { isPossiblePhoneNumber, parsePhoneNumberFromString } from 'libphonenumber-js'
 
 // Formato del teléfono (modelo V5.0, regla 4.8). Mismas reglas que el servidor
 // (backend/Services/Telefono.cs), que es el que decide.
@@ -26,4 +26,14 @@ export function validarTelefono(codigoArea: string, numero: string): string | un
     isPossiblePhoneNumber(`+549${area}${local}`)
 
   return valido ? undefined : TELEFONO_INVALIDO
+}
+
+// +5493428999567 → "342 899-9567" (la librería devuelve "0342 15-899-9567").
+export function formatearTelefono(e164: string): string {
+  const nacional = parsePhoneNumberFromString(e164)?.formatNational()
+  return nacional?.replace(/^0(\d+) 15-/, '$1 ') ?? e164
+}
+
+export function enlaceWhatsApp(e164: string): string {
+  return `https://wa.me/${e164.replace('+', '')}`
 }
