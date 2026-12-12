@@ -1,9 +1,15 @@
 import { useRef } from 'react'
+import type { ModoFicha } from './FichaClienteDialogo'
+
+interface Props {
+  id: string
+  nombre: string
+  onAbrir: (modo: ModoFicha) => void
+}
 
 // Menú ⋮ de cada fila. Usa el popover del navegador: se cierra solo con Escape o al
 // tocar afuera, y no lo recorta el borde de la tabla.
-// "Ver detalle" y "Editar" se habilitan con HU-05.
-export function MenuCliente({ id, nombre }: { id: string; nombre: string }) {
+export function MenuCliente({ id, nombre, onAbrir }: Props) {
   const menu = useRef<HTMLDivElement>(null)
   const idMenu = `menu-${id}`
 
@@ -25,10 +31,20 @@ export function MenuCliente({ id, nombre }: { id: string; nombre: string }) {
         ⋮
       </button>
       <div ref={menu} id={idMenu} popover="auto" className="menu-opciones">
-        <button type="button" disabled>
+        <button
+          type="button"
+          popoverTarget={idMenu}
+          popoverTargetAction="hide"
+          onClick={() => onAbrir('ver')}
+        >
           Ver detalle
         </button>
-        <button type="button" disabled>
+        <button
+          type="button"
+          popoverTarget={idMenu}
+          popoverTargetAction="hide"
+          onClick={() => onAbrir('editar')}
+        >
           Editar
         </button>
       </div>

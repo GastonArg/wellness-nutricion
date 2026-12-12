@@ -37,3 +37,9 @@ export function formatearTelefono(e164: string): string {
 export function enlaceWhatsApp(e164: string): string {
   return `https://wa.me/${e164.replace('+', '')}`
 }
+
+// Inverso de la carga en dos campos: +5493428999567 → 342 y 8999567 (regla 4.8).
+export function separarTelefono(e164: string): { codigoArea: string; numeroTelefono: string } {
+  const [codigoArea, resto = ''] = formatearTelefono(e164).split(' ')
+  return { codigoArea, numeroTelefono: resto.replace(/\D/g, '') }
+}

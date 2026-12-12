@@ -62,6 +62,9 @@ public class ApplicationDbContext : DbContext
         cliente.HasIndex(c => c.Email).IsUnique();
         cliente.HasIndex(c => c.TokenAcceso).IsUnique();
 
+        // Si alguien lo guardó después de leerlo, la escritura falla en lugar de pisarlo.
+        cliente.Property(c => c.ActualizadoEn).IsConcurrencyToken();
+
         cliente.Property(c => c.EstadoId).HasDefaultValue(EstadoCliente.InscriptoId);
         cliente.Property(c => c.Origen).HasDefaultValue(OrigenCliente.Manual);
 

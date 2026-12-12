@@ -1,0 +1,150 @@
+.dialogo {
+  width: min(680px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  border: none;
+  border-radius: 14px;
+  background: var(--p-superficie);
+  color: var(--p-tinta);
+  box-shadow: 0 20px 60px rgba(20, 30, 25, 0.3);
+}
+
+.dialogo::backdrop {
+  background: rgba(34, 48, 42, 0.45);
+}
+
+/* El título y los botones quedan fijos; se desplaza el contenido. */
+.dialogo-marco,
+.dialogo form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dialogo-marco {
+  max-height: calc(100dvh - 24px);
+}
+
+.dialogo h2 {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--p-linea);
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--p-salvia-oscuro);
+}
+
+.dialogo-cuerpo {
+  flex: 1;
+  align-items: start;
+  padding: 20px 24px;
+  overflow-y: auto;
+}
+
+.dialogo .campo label,
+.dialogo .campo legend {
+  letter-spacing: normal;
+  text-transform: none;
+  font-size: 0.8rem;
+  color: var(--p-tinta-suave);
+}
+
+.dialogo .campo :is(input, select, textarea) {
+  border-color: var(--p-linea);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.dialogo .campo [aria-invalid='true'] {
+  border-color: #a8455a;
+}
+
+.dialogo .campo textarea {
+  resize: vertical;
+}
+
+.dialogo-pie {
+  padding: 14px 24px;
+  border-top: 1px solid var(--p-linea);
+}
+
+.dialogo-mensaje {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #f5dee1;
+  color: #7c2c3e;
+  font-size: 0.875rem;
+}
+
+.dialogo-botones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dialogo-cargando {
+  padding: 32px 24px;
+  color: var(--p-tinta-suave);
+}
+
+.dialogo-mensaje ul {
+  width: 100%;
+  padding-left: 18px;
+}
+
+.dialogo-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ── Solapas ── */
+.solapas {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--p-linea);
+}
+
+.solapas button {
+  padding: 12px 14px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--p-tinta-suave);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.solapas button[aria-selected='true'] {
+  border-bottom-color: var(--p-salvia);
+  color: var(--p-salvia-oscuro);
+}
+
+.solapas button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Ficha en solo lectura ── */
+.ficha dt {
+  font-size: 0.8rem;
+  color: var(--p-tinta-suave);
+}
+
+.ficha dd {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.ficha .completo {
+  grid-column: 1 / -1;
+}

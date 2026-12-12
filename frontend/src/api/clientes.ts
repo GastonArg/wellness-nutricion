@@ -47,27 +47,52 @@ export interface PanelClientes {
 
 export async function obtenerPanel(): Promise<PanelClientes> {
   const respuesta = await fetch('/api/clientes')
-  if (respuesta.status === 401) {
-    throw new ErrorSinSesion('La sesión venció.')
-  }
-  if (!respuesta.ok) {
-    throw new Error(`Error ${respuesta.status} al cargar los clientes.`)
-  }
+  await verificar(respuesta)
   return respuesta.json()
 }
 
-export interface AltaCliente {
+// Datos que se cargan igual en el alta y en la edición.
+export interface DatosCliente {
   nombre: string
   email: string
   codigoArea: string
   numeroTelefono: string
   fenotipoId: number | null
   planId: number | null
-  estadoId: number
   fechaInscripcion: string | null
   fechaNacimiento: string | null
   objetivoId: number | null
   observacion: string
+}
+
+export type AltaCliente = DatosCliente & { estadoId: number }
+
+// forzar: guardar aunque otra persona lo haya modificado desde que se abrió.
+export type EdicionCliente = DatosCliente & { version: string; forzar: boolean }
+
+export interface ClienteDetalle {
+  id: string
+  nombre: string
+  email: string
+  telefono: string
+  fenotipo: Opcion | null
+  plan: Opcion | null
+  objetivo: Opcion | null
+  estado: string
+  estadoVisible: EstadoVisible
+  pagoRecibido: boolean
+  fechaPago: string | null
+  fechaInscripcion: string
+  fechaNacimiento: string | null
+  observacion: string | null
+  origen: 'test_efca' | 'manual'
+  version: string
+}
+
+// Autor nulo: no lo hizo una administradora (por ejemplo, la persona repitió el test).
+export interface Cambio {
+  autor: string | null
+  descripcion: string
 }
 
 // Ya hay un cliente con ese correo.
@@ -80,24 +105,54 @@ export class ErrorCorreoExistente extends Error {
   }
 }
 
-export async function crearCliente(alta: AltaCliente): Promise<{ id: string }> {
-  const respuesta = await fetch('/api/clientes', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(alta),
-  })
+// Alguien modificó al cliente desde que se abrió la ficha.
+export class ErrorClienteModificado extends Error {
+  readonly cambios: Cambio[]
 
-  if (respuesta.status === 400) {
-    throw new ErrorValidacion((await respuesta.json()).errors ?? {})
+  constructor(cambios: Cambio[]) {
+    super('El cliente cambió mientras estaba abierto.')
+    this.cambios = cambios
   }
-  if (respuesta.status === 401) {
-    throw new ErrorSinSesion('La sesión venció.')
-  }
-  if (respuesta.status === 409) {
-    throw new ErrorCorreoExistente(await respuesta.json())
-  }
-  if (!respuesta.ok) {
-    throw new Error(`Error ${respuesta.status} al guardar el cliente.`)
-  }
+}
+
+export class ErrorClienteInexistente extends Error {}
+
+export async function obtenerCliente(id: string): Promise<ClienteDetalle> {
+  const respuesta = await fetch(`/api/clientes/${id}`)
+  await verificar(respuesta)
   return respuesta.json()
+}
+
+export async function crearCliente(alta: AltaCliente): Promise<void> {
+  await verificar(await enviar('/api/clientes', 'POST', alta))
+}
+
+export async function editarCliente(id: string, edicion: EdicionCliente): Promise<void> {
+  await verificar(await enviar(`/api/clientes/${id}`, 'PUT', edicion))
+}
+
+function enviar(ruta: string, method: string, cuerpo: unknown): Promise<Response> {
+  return fetch(ruta, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  })
+}
+
+async function verificar(respuesta: Response): Promise<void> {
+  if (respuesta.ok) return
+  switch (respuesta.status) {
+    case 400:
+      throw new ErrorValidacion((await respuesta.json()).errors ?? {})
+    case 401:
+      throw new ErrorSinSesion('La sesión venció.')
+    case 404:
+      throw new ErrorClienteInexistente('El cliente no existe.')
+    case 409:
+      throw new ErrorCorreoExistente(await respuesta.json())
+    case 412:
+      throw new ErrorClienteModificado((await respuesta.json()).cambios)
+    default:
+      throw new Error(`Error ${respuesta.status} al consultar clientes.`)
+  }
 }

@@ -209,13 +209,8 @@
   cursor: pointer;
 }
 
-.menu-opciones button:hover:not(:disabled) {
+.menu-opciones button:hover {
   background: #e7ede7;
-}
-
-.menu-opciones button:disabled {
-  color: #8a988f;
-  cursor: not-allowed;
 }
 
 /* ── Celular: cada cliente es una tarjeta ── */

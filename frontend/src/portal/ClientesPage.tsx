@@ -5,6 +5,7 @@ import { ErrorSinSesion } from '../api/sesion'
 import { formatearFecha, normalizarBusqueda } from '../lib/formato'
 import { enlaceWhatsApp, formatearTelefono } from '../lib/telefono'
 import { AltaClienteDialogo } from './AltaClienteDialogo'
+import { FichaClienteDialogo, type ModoFicha } from './FichaClienteDialogo'
 import { MenuCliente } from './MenuCliente'
 import './ClientesPage.css'
 
@@ -24,12 +25,18 @@ export function ClientesPage() {
   const [busqueda, setBusqueda] = useState('')
   const [estadoId, setEstadoId] = useState('')
   const [dandoAlta, setDandoAlta] = useState(false)
+  const [ficha, setFicha] = useState<{ id: string; modo: ModoFicha }>()
   const [aviso, setAviso] = useState('')
 
   const alVencer = useCallback(
     () => navegar('/ingreso', { replace: true, state: { vencio: true } }),
     [navegar],
   )
+
+  function abrirFicha(id: string, modo: ModoFicha) {
+    setAviso('')
+    setFicha({ id, modo })
+  }
 
   function recargar() {
     setError(false)
@@ -118,11 +125,25 @@ export function ClientesPage() {
             setAviso(`Agregaste a ${nombre}.`)
             recargar()
           }}
-          onVerExistente={(nombre) => {
-            // Con HU-05 va a abrir su ficha; por ahora la muestra en la grilla.
-            setBusqueda(nombre)
-            setEstadoId('')
+          onVerExistente={(id) => {
             setDandoAlta(false)
+            abrirFicha(id, 'ver')
+          }}
+        />
+      )}
+
+      {ficha && (
+        <FichaClienteDialogo
+          key={ficha.id}
+          id={ficha.id}
+          modoInicial={ficha.modo}
+          catalogos={catalogos}
+          onCerrar={() => setFicha(undefined)}
+          onSesionVencida={alVencer}
+          onVerExistente={(id) => abrirFicha(id, 'ver')}
+          onGuardado={(nombre) => {
+            setFicha(undefined)
+            setAviso(`Guardaste los datos de ${nombre}.`)
             recargar()
           }}
         />
@@ -222,7 +243,7 @@ export function ClientesPage() {
                   {c.proximaAccion?.fecha ? formatearFecha(c.proximaAccion.fecha) : '—'}
                 </td>
                 <td className="celda-menu">
-                  <MenuCliente id={c.id} nombre={c.nombre} />
+                  <MenuCliente id={c.id} nombre={c.nombre} onAbrir={(modo) => abrirFicha(c.id, modo)} />
                 </td>
               </tr>
             ))}

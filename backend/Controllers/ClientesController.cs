@@ -70,23 +70,37 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId), c.Ultima, c.Proxima)).ToList());
     }
 
+    // GET: api/clientes/{id}
+    // Ficha completa (HU-05).
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ClienteDetalleRespuesta>> GetDetalle(Guid id, CancellationToken ct)
+    {
+        var c = await db.Clientes.AsNoTracking()
+            .Include(x => x.Estado)
+            .Include(x => x.Fenotipo)
+            .Include(x => x.Plan)
+            .Include(x => x.Objetivo)
+            .SingleOrDefaultAsync(x => x.Id == id, ct);
+
+        return c is null
+            ? NotFound()
+            : new ClienteDetalleRespuesta(
+                c.Id, c.Nombre, c.Email, c.Telefono,
+                Opcion(c.Fenotipo?.Id, c.Fenotipo?.Descripcion),
+                Opcion(c.Plan?.Id, c.Plan?.Nombre),
+                Opcion(c.Objetivo?.Id, c.Objetivo?.Descripcion),
+                c.Estado.Descripcion,
+                EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId),
+                c.PagoRecibido, c.FechaPago, c.FechaInscripcion, c.FechaNacimiento,
+                c.Observacion, c.Origen, Version(c));
+    }
+
     // POST: api/clientes
     // Alta manual (HU-04). El estado inicial es libre, aunque no haya pago (regla 4.2).
     [HttpPost]
     public async Task<ActionResult<ClienteCreadoRespuesta>> Crear(
         AltaClienteSolicitud alta, CancellationToken ct)
     {
-        var telefono = Telefono.Normalizar(alta.CodigoArea, alta.NumeroTelefono);
-        if (telefono is null)
-        {
-            ModelState.AddModelError(nameof(Telefono), Telefono.MensajeError(alta.CodigoArea, alta.NumeroTelefono));
-        }
-
-        if (FechaNacimiento.Validar(alta.FechaNacimiento, FechaArgentina.Hoy()) is { } errorFecha)
-        {
-            ModelState.AddModelError(nameof(alta.FechaNacimiento), errorFecha);
-        }
-
         var estadoId = alta.EstadoId ?? EstadoCliente.InscriptoId;
         var estado = await db.EstadosCliente.AsNoTracking().SingleOrDefaultAsync(e => e.Id == estadoId, ct);
         if (estado is null)
@@ -94,30 +108,13 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             ModelState.AddModelError(nameof(alta.EstadoId), "El estado elegido no es válido.");
         }
 
-        if (alta.PlanId is { } planId && !await db.Planes.AnyAsync(p => p.Id == planId && p.EstaActivo, ct))
-        {
-            ModelState.AddModelError(nameof(alta.PlanId), "El plan elegido no es válido.");
-        }
-
-        if (alta.FenotipoId is { } fenotipoId
-            && !await db.Fenotipos.AnyAsync(f => f.Id == fenotipoId && f.EstaActivo, ct))
-        {
-            ModelState.AddModelError(nameof(alta.FenotipoId), "El fenotipo elegido no es válido.");
-        }
-
-        if (alta.ObjetivoId is { } objetivoId
-            && !await db.Objetivos.AnyAsync(o => o.Id == objetivoId && o.EstaActivo, ct))
-        {
-            ModelState.AddModelError(nameof(alta.ObjetivoId), "El objetivo elegido no es válido.");
-        }
-
-        if (!ModelState.IsValid)
+        var datos = await ValidarAsync(alta, alta.FechaInscripcion ?? FechaArgentina.Hoy(), null, ct);
+        if (datos is null)
         {
             return ValidationProblem(ModelState);
         }
 
-        var email = alta.Email.Trim().ToLowerInvariant();
-        if (await BuscarPorEmailAsync(email, ct) is { } existente)
+        if (await BuscarPorEmailAsync(datos.Email, ct) is { } existente)
         {
             return Conflict(existente);
         }
@@ -125,27 +122,13 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         var ahora = DateTime.UtcNow;
         var cliente = new Cliente
         {
-            Nombre = alta.Nombre.Trim(),
-            Email = email,
-            Telefono = telefono!,
-            FechaNacimiento = alta.FechaNacimiento,
-            ObjetivoId = alta.ObjetivoId,
-            FenotipoId = alta.FenotipoId,
-            PlanId = alta.PlanId,
             EstadoId = estadoId,
-            FechaInscripcion = alta.FechaInscripcion ?? FechaArgentina.Hoy(),
-            Observacion = string.IsNullOrWhiteSpace(alta.Observacion) ? null : alta.Observacion.Trim(),
             Origen = OrigenCliente.Manual,
             CreadoEn = ahora,
         };
+        EdicionCliente.Aplicar(cliente, datos);
         db.Clientes.Add(cliente);
-        db.RegistrosActividad.Add(new RegistroActividad
-        {
-            Cliente = cliente,
-            AdministradorId = User.AdministradorId(),
-            Descripcion = $"Persona agregada (estado inicial: {estado!.Descripcion})",
-            CreadoEn = ahora,
-        });
+        Auditar(cliente, $"Persona agregada (estado inicial: {estado!.Descripcion})", ahora);
 
         try
         {
@@ -154,8 +137,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         catch (DbUpdateException)
         {
             // El mismo correo se pudo cargar en paralelo (otra administradora o el test).
-            db.ChangeTracker.Clear();
-            if (await BuscarPorEmailAsync(email, ct) is { } cargadoRecien)
+            if (await CorreoTomadoAsync(datos.Email, ct) is { } cargadoRecien)
             {
                 return Conflict(cargadoRecien);
             }
@@ -166,11 +148,186 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         return StatusCode(StatusCodes.Status201Created, new ClienteCreadoRespuesta(cliente.Id));
     }
 
+    // PUT: api/clientes/{id}
+    // Edición de los datos (HU-05). El pago y el estado tienen sus propias reglas (HU-06 y HU-07).
+    // 409: el correo es de otro cliente. 412: alguien lo modificó desde que se abrió la ficha;
+    // se avisa sin bloquear, y con Forzar = true se guarda igual.
+    [HttpPut("{id:guid}")]
+    public async Task<IActionResult> Editar(Guid id, EdicionClienteSolicitud edicion, CancellationToken ct)
+    {
+        var cliente = await db.Clientes
+            .Include(c => c.Fenotipo)
+            .Include(c => c.Plan)
+            .Include(c => c.Objetivo)
+            .SingleOrDefaultAsync(c => c.Id == id, ct);
+        if (cliente is null)
+        {
+            return NotFound();
+        }
+
+        if (edicion.FechaInscripcion is null)
+        {
+            ModelState.AddModelError(nameof(edicion.FechaInscripcion), "Ingresá la fecha de inscripción.");
+        }
+
+        var datos = await ValidarAsync(edicion, edicion.FechaInscripcion ?? default, cliente, ct);
+        if (datos is null)
+        {
+            return ValidationProblem(ModelState);
+        }
+
+        if (!edicion.Forzar && edicion.Version != Version(cliente))
+        {
+            return await ModificadoPorOtraAsync(id, edicion.Version, ct);
+        }
+
+        if (datos.Email != cliente.Email && await BuscarPorEmailAsync(datos.Email, ct) is { } existente)
+        {
+            return Conflict(existente);
+        }
+
+        var cambios = EdicionCliente.Aplicar(cliente, datos);
+        if (cambios.Count == 0)
+        {
+            return NoContent();
+        }
+
+        var ahora = DateTime.UtcNow;
+        cliente.ActualizadoEn = ahora;
+        foreach (var cambio in cambios)
+        {
+            Auditar(cliente, cambio, ahora);
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Alguien guardó justo entre la lectura y la escritura.
+            db.ChangeTracker.Clear();
+            return await ModificadoPorOtraAsync(id, edicion.Version, ct);
+        }
+        catch (DbUpdateException)
+        {
+            if (await CorreoTomadoAsync(datos.Email, ct) is { } cargadoRecien && cargadoRecien.Id != id)
+            {
+                return Conflict(cargadoRecien);
+            }
+
+            throw;
+        }
+
+        return NoContent();
+    }
+
+    // Valida y normaliza. Si hay errores los deja en ModelState y devuelve null.
+    // Un plan, fenotipo u objetivo dado de baja solo se acepta si el cliente ya lo tenía.
+    private async Task<DatosCliente?> ValidarAsync(
+        IDatosClienteSolicitud s, DateOnly fechaInscripcion, Cliente? actual, CancellationToken ct)
+    {
+        var telefono = Telefono.Normalizar(s.CodigoArea, s.NumeroTelefono);
+        if (telefono is null)
+        {
+            ModelState.AddModelError(nameof(Telefono), Telefono.MensajeError(s.CodigoArea, s.NumeroTelefono));
+        }
+
+        if (FechaNacimiento.Validar(s.FechaNacimiento, FechaArgentina.Hoy()) is { } errorFecha)
+        {
+            ModelState.AddModelError(nameof(s.FechaNacimiento), errorFecha);
+        }
+
+        var (planActual, fenotipoActual, objetivoActual) =
+            (actual?.PlanId, actual?.FenotipoId, actual?.ObjetivoId);
+
+        var plan = await db.Planes.SingleOrDefaultAsync(
+            p => p.Id == s.PlanId && (p.EstaActivo || p.Id == planActual), ct);
+        if (s.PlanId is not null && plan is null)
+        {
+            ModelState.AddModelError(nameof(s.PlanId), "El plan elegido no es válido.");
+        }
+
+        var fenotipo = await db.Fenotipos.SingleOrDefaultAsync(
+            f => f.Id == s.FenotipoId && (f.EstaActivo || f.Id == fenotipoActual), ct);
+        if (s.FenotipoId is not null && fenotipo is null)
+        {
+            ModelState.AddModelError(nameof(s.FenotipoId), "El fenotipo elegido no es válido.");
+        }
+
+        var objetivo = await db.Objetivos.SingleOrDefaultAsync(
+            o => o.Id == s.ObjetivoId && (o.EstaActivo || o.Id == objetivoActual), ct);
+        if (s.ObjetivoId is not null && objetivo is null)
+        {
+            ModelState.AddModelError(nameof(s.ObjetivoId), "El objetivo elegido no es válido.");
+        }
+
+        return !ModelState.IsValid
+            ? null
+            : new DatosCliente(
+                s.Nombre.Trim(),
+                s.Email.Trim().ToLowerInvariant(),
+                telefono!,
+                fenotipo,
+                plan,
+                objetivo,
+                fechaInscripcion,
+                s.FechaNacimiento,
+                string.IsNullOrWhiteSpace(s.Observacion) ? null : s.Observacion.Trim());
+    }
+
+    private void Auditar(Cliente cliente, string descripcion, DateTime momento) =>
+        db.RegistrosActividad.Add(new RegistroActividad
+        {
+            Cliente = cliente,
+            AdministradorId = User.AdministradorId(),
+            Descripcion = descripcion,
+            CreadoEn = momento,
+        });
+
+    // Qué cambió desde que se abrió la ficha y quién lo hizo.
+    private async Task<IActionResult> ModificadoPorOtraAsync(Guid id, DateTime version, CancellationToken ct)
+    {
+        var cambios = await db.RegistrosActividad.AsNoTracking()
+            .Where(r => r.ClienteId == id && r.CreadoEn > version)
+            .OrderBy(r => r.CreadoEn)
+            .Select(r => new CambioRespuesta(
+                r.Administrador == null ? null : r.Administrador.Nombre, r.Descripcion))
+            .ToListAsync(ct);
+
+        return StatusCode(StatusCodes.Status412PreconditionFailed, new ClienteModificadoRespuesta(cambios));
+    }
+
+    private static DateTime Version(Cliente c) => c.ActualizadoEn ?? c.CreadoEn;
+
+    private static OpcionRespuesta? Opcion(int? id, string? descripcion) =>
+        id is null ? null : new OpcionRespuesta(id.Value, descripcion!);
+
+    private Task<ClienteExistenteRespuesta?> CorreoTomadoAsync(string email, CancellationToken ct)
+    {
+        db.ChangeTracker.Clear();
+        return BuscarPorEmailAsync(email, ct);
+    }
+
     private Task<ClienteExistenteRespuesta?> BuscarPorEmailAsync(string email, CancellationToken ct) =>
         db.Clientes.AsNoTracking()
             .Where(c => c.Email == email)
             .Select(c => new ClienteExistenteRespuesta(c.Id, c.Nombre))
             .SingleOrDefaultAsync(ct);
+}
+
+// Campos que se cargan igual en el alta y en la edición.
+public interface IDatosClienteSolicitud
+{
+    string Nombre { get; }
+    string Email { get; }
+    string? CodigoArea { get; }
+    string? NumeroTelefono { get; }
+    int? FenotipoId { get; }
+    int? PlanId { get; }
+    DateOnly? FechaNacimiento { get; }
+    int? ObjetivoId { get; }
+    string? Observacion { get; }
 }
 
 public record AltaClienteSolicitud(
@@ -195,7 +352,55 @@ public record AltaClienteSolicitud(
     int? ObjetivoId,
 
     [MaxLength(4000, ErrorMessage = "Las observaciones son demasiado largas.")]
-    string? Observacion);
+    string? Observacion) : IDatosClienteSolicitud;
+
+public record EdicionClienteSolicitud(
+    [Required(ErrorMessage = "Ingresá el nombre y apellido.")]
+    [MaxLength(150, ErrorMessage = "El nombre es demasiado largo.")]
+    string Nombre,
+
+    [Required(ErrorMessage = "Ingresá el correo electrónico.")]
+    [EmailAddress(ErrorMessage = "Ingresá un correo electrónico válido.")]
+    [MaxLength(150, ErrorMessage = "El correo es demasiado largo.")]
+    string Email,
+
+    string? CodigoArea,
+    string? NumeroTelefono,
+    int? FenotipoId,
+    int? PlanId,
+    DateOnly? FechaInscripcion,
+    DateOnly? FechaNacimiento,
+    int? ObjetivoId,
+
+    [MaxLength(4000, ErrorMessage = "Las observaciones son demasiado largas.")]
+    string? Observacion,
+
+    // La que vino en la ficha: permite saber si alguien lo modificó mientras tanto.
+    DateTime Version,
+    bool Forzar = false) : IDatosClienteSolicitud;
+
+public record ClienteDetalleRespuesta(
+    Guid Id,
+    string Nombre,
+    string Email,
+    string Telefono,
+    OpcionRespuesta? Fenotipo,
+    OpcionRespuesta? Plan,
+    OpcionRespuesta? Objetivo,
+    string Estado,
+    string EstadoVisible,
+    bool PagoRecibido,
+    DateOnly? FechaPago,
+    DateOnly FechaInscripcion,
+    DateOnly? FechaNacimiento,
+    string? Observacion,
+    string Origen,
+    DateTime Version);
+
+public record ClienteModificadoRespuesta(List<CambioRespuesta> Cambios);
+
+// Autor nulo: lo hizo el sistema (por ejemplo, la persona repitió el test).
+public record CambioRespuesta(string? Autor, string Descripcion);
 
 public record ClienteCreadoRespuesta(Guid Id);
 
