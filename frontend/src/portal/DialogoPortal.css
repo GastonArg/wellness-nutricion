@@ -175,3 +175,34 @@
 .ficha .completo {
   grid-column: 1 / -1;
 }
+
+/* ── Flujo de estados ── */
+.campo-ayuda {
+  font-size: 0.78rem;
+  color: var(--p-tinta-suave);
+}
+
+.flujo {
+  list-style: none;
+}
+
+.flujo li {
+  display: grid;
+  grid-template-columns: 190px 1fr;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--p-linea);
+}
+
+.flujo-nota {
+  margin-top: 16px;
+  font-size: 0.85rem;
+  line-height: 1.6;
+  color: var(--p-tinta-suave);
+}
+
+@media (max-width: 640px) {
+  .flujo li {
+    grid-template-columns: 1fr;
+  }
+}

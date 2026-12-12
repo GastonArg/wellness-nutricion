@@ -53,7 +53,10 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             await db.Fenotipos.AsNoTracking().Where(f => f.EstaActivo).OrderBy(f => f.Id)
                 .Select(f => new OpcionRespuesta(f.Id, f.Descripcion)).ToListAsync(ct),
             await db.Objetivos.AsNoTracking().Where(o => o.EstaActivo).OrderBy(o => o.Orden)
-                .Select(o => new OpcionRespuesta(o.Id, o.Descripcion)).ToListAsync(ct));
+                .Select(o => new OpcionRespuesta(o.Id, o.Descripcion)).ToListAsync(ct),
+            await db.TransicionesEstado.AsNoTracking().Where(t => t.EstaActivo).OrderBy(t => t.Id)
+                .Select(t => new TransicionRespuesta(
+                    t.EstadoOrigenId, t.EstadoDestinoId, t.Evento, t.RequiereConfirmacion)).ToListAsync(ct));
 
         // Como en el prototipo, quien finalizó sin pagar no suma como pago pendiente.
         var indicadores = new IndicadoresRespuesta(
@@ -89,7 +92,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 Opcion(c.Fenotipo?.Id, c.Fenotipo?.Descripcion),
                 Opcion(c.Plan?.Id, c.Plan?.Nombre),
                 Opcion(c.Objetivo?.Id, c.Objetivo?.Descripcion),
-                c.Estado.Descripcion,
+                c.EstadoId, c.Estado.Descripcion,
                 EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId),
                 c.PagoRecibido, c.FechaPago, c.FechaInscripcion, c.FechaNacimiento,
                 c.Observacion, c.Origen, Version(c));
@@ -149,13 +152,15 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     }
 
     // PUT: api/clientes/{id}
-    // Edición de los datos (HU-05) y registro del pago (HU-06). El estado tiene sus propias reglas (HU-07).
+    // Edición de los datos (HU-05), registro del pago (HU-06) y cambio de estado (HU-07).
     // 409: el correo es de otro cliente. 412: alguien lo modificó desde que se abrió la ficha;
-    // se avisa sin bloquear, y con Forzar = true se guarda igual.
+    // se avisa sin bloquear, y con Forzar = true se guarda igual. 428: el cambio de estado es una
+    // excepción y falta ConfirmarEstado = true.
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Editar(Guid id, EdicionClienteSolicitud edicion, CancellationToken ct)
     {
         var cliente = await db.Clientes
+            .Include(c => c.Estado)
             .Include(c => c.Fenotipo)
             .Include(c => c.Plan)
             .Include(c => c.Objetivo)
@@ -176,6 +181,12 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             ModelState.AddModelError(nameof(edicion.FechaPago), "La fecha de pago no puede ser futura.");
         }
 
+        var estado = await db.EstadosCliente.SingleOrDefaultAsync(e => e.Id == edicion.EstadoId, ct);
+        if (estado is null)
+        {
+            ModelState.AddModelError(nameof(edicion.EstadoId), "El estado elegido no es válido.");
+        }
+
         var datos = await ValidarAsync(edicion, edicion.FechaInscripcion ?? default, cliente, ct);
         if (datos is null)
         {
@@ -192,10 +203,40 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             return Conflict(existente);
         }
 
+        ResultadoCambioEstado? cambioEstado = null;
+        if (estado!.Id != cliente.EstadoId)
+        {
+            // Cuenta el pago que llega en esta misma edición.
+            cambioEstado = CambioEstado.Evaluar(
+                cliente.Estado,
+                estado,
+                edicion.PagoRecibido!.Value,
+                await db.TransicionesEstado.AsNoTracking().SingleOrDefaultAsync(
+                    t => t.EstadoOrigenId == cliente.EstadoId && t.EstadoDestinoId == estado.Id && t.EstaActivo, ct));
+
+            if (cambioEstado.Bloqueo is { } bloqueo)
+            {
+                ModelState.AddModelError(nameof(edicion.EstadoId), bloqueo);
+                return ValidationProblem(ModelState);
+            }
+
+            if (cambioEstado.Confirmacion is { } confirmacion && !edicion.ConfirmarEstado)
+            {
+                return StatusCode(
+                    StatusCodes.Status428PreconditionRequired, new ConfirmacionEstadoRespuesta(confirmacion));
+            }
+        }
+
         var cambios = EdicionCliente.Aplicar(cliente, datos);
         if (EdicionCliente.AplicarPago(cliente, edicion.PagoRecibido!.Value, edicion.FechaPago, hoy) is { } pago)
         {
             cambios.Add(pago);
+        }
+
+        if (cambioEstado is not null)
+        {
+            cliente.EstadoId = estado.Id;
+            cambios.Add(cambioEstado.Auditoria);
         }
 
         if (cambios.Count == 0)
@@ -391,9 +432,13 @@ public record EdicionClienteSolicitud(
     bool? PagoRecibido,
     DateOnly? FechaPago,
 
+    [Required(ErrorMessage = "Elegí el estado.")]
+    int? EstadoId,
+
     // La que vino en la ficha: permite saber si alguien lo modificó mientras tanto.
     DateTime Version,
-    bool Forzar = false) : IDatosClienteSolicitud;
+    bool Forzar = false,
+    bool ConfirmarEstado = false) : IDatosClienteSolicitud;
 
 public record ClienteDetalleRespuesta(
     Guid Id,
@@ -403,6 +448,7 @@ public record ClienteDetalleRespuesta(
     OpcionRespuesta? Fenotipo,
     OpcionRespuesta? Plan,
     OpcionRespuesta? Objetivo,
+    int EstadoId,
     string Estado,
     string EstadoVisible,
     bool PagoRecibido,
@@ -412,6 +458,8 @@ public record ClienteDetalleRespuesta(
     string? Observacion,
     string Origen,
     DateTime Version);
+
+public record ConfirmacionEstadoRespuesta(string Mensaje);
 
 public record ClienteModificadoRespuesta(List<CambioRespuesta> Cambios);
 
@@ -434,7 +482,10 @@ public record CatalogosRespuesta(
     List<OpcionRespuesta> Estados,
     List<OpcionRespuesta> Planes,
     List<OpcionRespuesta> Fenotipos,
-    List<OpcionRespuesta> Objetivos);
+    List<OpcionRespuesta> Objetivos,
+    List<TransicionRespuesta> Transiciones);
+
+public record TransicionRespuesta(int OrigenId, int DestinoId, string Evento, bool RequiereConfirmacion);
 
 public record OpcionRespuesta(int Id, string Descripcion);
 

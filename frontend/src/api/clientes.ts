@@ -37,6 +37,15 @@ export interface Catalogos {
   planes: Opcion[]
   fenotipos: Opcion[]
   objetivos: Opcion[]
+  transiciones: Transicion[]
+}
+
+// Cambio de estado previsto en el flujo del programa.
+export interface Transicion {
+  origenId: number
+  destinoId: number
+  evento: string
+  requiereConfirmacion: boolean
 }
 
 export interface PanelClientes {
@@ -71,8 +80,10 @@ export type AltaCliente = DatosCliente & { estadoId: number }
 export type EdicionCliente = DatosCliente & {
   pagoRecibido: boolean
   fechaPago: string | null
+  estadoId: number
   version: string
   forzar: boolean
+  confirmarEstado: boolean
 }
 
 export interface ClienteDetalle {
@@ -83,6 +94,7 @@ export interface ClienteDetalle {
   fenotipo: Opcion | null
   plan: Opcion | null
   objetivo: Opcion | null
+  estadoId: number
   estado: string
   estadoVisible: EstadoVisible
   pagoRecibido: boolean
@@ -119,6 +131,9 @@ export class ErrorClienteModificado extends Error {
     this.cambios = cambios
   }
 }
+
+// El cambio de estado es una excepción: hay que confirmarlo.
+export class ErrorConfirmarEstado extends Error {}
 
 export class ErrorClienteInexistente extends Error {}
 
@@ -157,6 +172,8 @@ async function verificar(respuesta: Response): Promise<void> {
       throw new ErrorCorreoExistente(await respuesta.json())
     case 412:
       throw new ErrorClienteModificado((await respuesta.json()).cambios)
+    case 428:
+      throw new ErrorConfirmarEstado((await respuesta.json()).mensaje)
     default:
       throw new Error(`Error ${respuesta.status} al consultar clientes.`)
   }

@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ErrorClienteModificado,
+  ErrorConfirmarEstado,
   ErrorCorreoExistente,
   type Cambio,
   type Catalogos,
   type DatosCliente,
   type Opcion,
+  type Transicion,
 } from '../api/clientes'
 import { ErrorValidacion } from '../api/errores'
 import { ErrorSinSesion } from '../api/sesion'
 import { CampoTelefono } from '../components/CampoTelefono'
+import { esActivo, eventoDelCambio, FALTA_PAGO } from '../lib/estados'
 import { validarTelefono } from '../lib/telefono'
 import { EMAIL_VALIDO, fechaDeHoy, fechaMaximaNacimiento } from '../lib/validaciones'
 
@@ -32,17 +35,30 @@ export interface Pago {
   fecha: string
 }
 
+// Lo que se maneja solo al editar: pago (HU-06) y cambio de estado (HU-07).
+interface Seguimiento {
+  pago: Pago
+  estadoId: number
+  estados: Opcion[]
+  transiciones: Transicion[]
+}
+
+export interface OpcionesGuardado {
+  pago: Pago
+  estadoId: number
+  // Guardar aunque otra persona lo haya modificado mientras tanto.
+  forzar: boolean
+  // Aceptó un cambio de estado fuera del flujo.
+  confirmarEstado: boolean
+}
+
 interface Props {
   inicial: DatosFormulario
-  catalogos: Omit<Catalogos, 'estados'>
+  catalogos: Pick<Catalogos, 'planes' | 'fenotipos' | 'objetivos'>
   // Campo propio del alta (estado inicial), entre Plan y Fecha de inscripción.
   campoEstado?: ReactNode
-  // Registro del pago (HU-06): solo en la edición.
-  pagoInicial?: Pago
-  // Si es Activo, desmarcar el pago pide confirmación.
-  esActivo?: boolean
-  // forzar: guardar aunque otra persona lo haya modificado mientras tanto.
-  onEnviar: (datos: DatosCliente, pago: Pago, forzar: boolean) => Promise<void>
+  seguimiento?: Seguimiento
+  onEnviar: (datos: DatosCliente, opciones: OpcionesGuardado) => Promise<void>
   onCancelar: () => void
   onVerExistente: (id: string) => void
   onRecargar?: () => void
@@ -56,8 +72,7 @@ export function FormularioCliente({
   inicial,
   catalogos,
   campoEstado,
-  pagoInicial,
-  esActivo,
+  seguimiento,
   onEnviar,
   onCancelar,
   onVerExistente,
@@ -65,13 +80,21 @@ export function FormularioCliente({
   onSesionVencida,
 }: Props) {
   const [datos, setDatos] = useState(inicial)
-  const [pago, setPago] = useState<Pago>(pagoInicial ?? { recibido: false, fecha: '' })
+  const [pago, setPago] = useState<Pago>(seguimiento?.pago ?? { recibido: false, fecha: '' })
+  const [estadoId, setEstadoId] = useState(seguimiento?.estadoId ?? 0)
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState('')
   const [existente, setExistente] = useState<{ id: string; nombre: string }>()
   const [cambiosAjenos, setCambiosAjenos] = useState<Cambio[]>()
   const [confirmarSinPago, setConfirmarSinPago] = useState(false)
+  const [excepcion, setExcepcion] = useState<{ mensaje: string; forzar: boolean }>()
   const [guardando, setGuardando] = useState(false)
+
+  const estadoDe = (id: number) => seguimiento?.estados.find((e) => e.id === id)
+  const cambiaEstado = !!seguimiento && estadoId !== seguimiento.estadoId
+  const faltaPago = cambiaEstado && esActivo(estadoDe(estadoId)) && !pago.recibido
+  const evento =
+    seguimiento && eventoDelCambio(seguimiento.transiciones, seguimiento.estadoId, estadoId)
 
   // Al pasar de ver a editar el diálogo ya está abierto: el foco se mueve acá.
   useEffect(() => document.getElementById('nombre')?.focus(), [])
@@ -85,8 +108,23 @@ export function FormularioCliente({
 
   function cambiarPago(nuevo: Pago) {
     setPago(nuevo)
-    setErrores((e) => ({ ...e, fechaPago: undefined }))
+    setErrores((e) => ({ ...e, fechaPago: undefined, estadoId: undefined }))
     setConfirmarSinPago(false)
+    setExcepcion(undefined)
+  }
+
+  function cambiarEstado(id: number) {
+    setEstadoId(id)
+    setErrores((e) => ({ ...e, estadoId: undefined }))
+    setExcepcion(undefined)
+  }
+
+  function limpiarAvisos() {
+    setMensaje('')
+    setExistente(undefined)
+    setCambiosAjenos(undefined)
+    setConfirmarSinPago(false)
+    setExcepcion(undefined)
   }
 
   function mostrarErrores(nuevos: Errores) {
@@ -96,9 +134,13 @@ export function FormularioCliente({
     document.getElementById(primero === 'telefono' ? 'codigoArea' : primero)?.focus()
   }
 
-  async function guardar({ forzar = false, sinPagoConfirmado = false } = {}) {
+  async function guardar({
+    forzar = false,
+    sinPagoConfirmado = false,
+    confirmarEstado = false,
+  } = {}) {
     if (guardando) return
-    setConfirmarSinPago(false)
+    limpiarAvisos()
 
     // El servidor vuelve a validar todo.
     const nuevos: Errores = {}
@@ -115,21 +157,21 @@ export function FormularioCliente({
     if (pago.recibido && pago.fecha > fechaDeHoy()) {
       nuevos.fechaPago = 'La fecha de pago no puede ser futura.'
     }
+    if (faltaPago) nuevos.estadoId = FALTA_PAGO
     if (Object.keys(nuevos).length > 0) {
       mostrarErrores(nuevos)
       return
     }
-    if (esActivo && pagoInicial?.recibido && !pago.recibido && !sinPagoConfirmado) {
-      setMensaje('')
-      setExistente(undefined)
-      setCambiosAjenos(undefined)
+    if (
+      seguimiento?.pago.recibido &&
+      !pago.recibido &&
+      esActivo(estadoDe(seguimiento.estadoId)) &&
+      !sinPagoConfirmado
+    ) {
       setConfirmarSinPago(true)
       return
     }
 
-    setMensaje('')
-    setExistente(undefined)
-    setCambiosAjenos(undefined)
     setGuardando(true)
     try {
       await onEnviar(
@@ -143,14 +185,15 @@ export function FormularioCliente({
           fechaNacimiento: datos.fechaNacimiento || null,
           objetivoId: aNumero(datos.objetivoId),
         },
-        pago,
-        forzar,
+        { pago, estadoId, forzar, confirmarEstado },
       )
     } catch (error) {
       if (error instanceof ErrorCorreoExistente) {
         setExistente(error.cliente)
       } else if (error instanceof ErrorClienteModificado) {
         setCambiosAjenos(error.cambios)
+      } else if (error instanceof ErrorConfirmarEstado) {
+        setExcepcion({ mensaje: error.message, forzar })
       } else if (error instanceof ErrorValidacion) {
         mostrarErrores(
           Object.fromEntries(Object.entries(error.errores).map(([campo, [texto]]) => [campo, texto])),
@@ -209,7 +252,7 @@ export function FormularioCliente({
           </select>
         </Campo>
         {campoEstado}
-        {pagoInicial && (
+        {seguimiento && (
           <>
             <div className="campo">
               <span className="campo-titulo">Pago</span>
@@ -221,7 +264,7 @@ export function FormularioCliente({
                   onChange={(e) =>
                     cambiarPago(
                       e.target.checked
-                        ? { recibido: true, fecha: pagoInicial.fecha || fechaDeHoy() }
+                        ? { recibido: true, fecha: seguimiento.pago.fecha || fechaDeHoy() }
                         : { recibido: false, fecha: '' },
                     )
                   }
@@ -240,6 +283,23 @@ export function FormularioCliente({
                 aria-describedby={errores.fechaPago ? 'fechaPago-error' : undefined}
                 onChange={(e) => cambiarPago({ recibido: true, fecha: e.target.value })}
               />
+            </Campo>
+            <Campo id="estadoId" etiqueta="Estado" error={errores.estadoId}>
+              <select
+                id="estadoId"
+                value={estadoId}
+                onChange={(e) => cambiarEstado(Number(e.target.value))}
+                aria-invalid={!!errores.estadoId}
+                aria-describedby={errores.estadoId ? 'estadoId-error' : 'estadoId-ayuda'}
+              >
+                <Opciones lista={seguimiento.estados} />
+              </select>
+              {cambiaEstado && !errores.estadoId && (
+                <span id="estadoId-ayuda" className="campo-ayuda">
+                  {faltaPago && FALTA_PAGO}
+                  {!faltaPago && (evento ?? 'Es una excepción: al guardar te vamos a pedir confirmación.')}
+                </span>
+              )}
             </Campo>
           </>
         )}
@@ -284,7 +344,7 @@ export function FormularioCliente({
               <button
                 type="button"
                 className="boton-portal secundario"
-                onClick={() => cambiarPago(pagoInicial!)}
+                onClick={() => cambiarPago(seguimiento!.pago)}
               >
                 Dejar el pago
               </button>
@@ -294,6 +354,33 @@ export function FormularioCliente({
                 onClick={() => void guardar({ sinPagoConfirmado: true })}
               >
                 Guardar sin pago
+              </button>
+            </div>
+          </div>
+        )}
+        {excepcion && (
+          <div className="dialogo-mensaje" role="alert">
+            <p>{excepcion.mensaje} ¿Confirmás el cambio?</p>
+            <div className="dialogo-acciones">
+              <button
+                type="button"
+                className="boton-portal secundario"
+                onClick={() => cambiarEstado(seguimiento!.estadoId)}
+              >
+                No cambiar el estado
+              </button>
+              <button
+                type="button"
+                className="boton-portal"
+                onClick={() =>
+                  void guardar({
+                    forzar: excepcion.forzar,
+                    sinPagoConfirmado: true,
+                    confirmarEstado: true,
+                  })
+                }
+              >
+                Sí, confirmar
               </button>
             </div>
           </div>

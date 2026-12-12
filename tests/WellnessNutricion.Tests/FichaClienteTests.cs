@@ -167,7 +167,7 @@ public sealed class FichaClienteTests : IDisposable
 
     private static EdicionClienteSolicitud Edicion(ClienteDetalleRespuesta c) => new(
         c.Nombre, c.Email, "342", "8999567", c.Fenotipo?.Id, c.Plan?.Id, c.FechaInscripcion,
-        c.FechaNacimiento, c.Objetivo?.Id, c.Observacion, c.PagoRecibido, c.FechaPago, c.Version);
+        c.FechaNacimiento, c.Objetivo?.Id, c.Observacion, c.PagoRecibido, c.FechaPago, c.EstadoId, c.Version);
 
     private List<(string? Autor, string Texto)> Auditoria()
     {

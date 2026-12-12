@@ -116,7 +116,7 @@ public sealed class PagoClienteTests : IDisposable
         var c = await Abrir();
         return await _app.Cliente.PutAsJsonAsync($"/api/clientes/{_id}", new EdicionClienteSolicitud(
             c.Nombre, c.Email, "342", "8999567", null, null, c.FechaInscripcion, null, null, null,
-            recibido, fecha, c.Version));
+            recibido, fecha, c.EstadoId, c.Version));
     }
 
     private static async Task TieneError(HttpResponseMessage respuesta, string campo)

@@ -16,6 +16,12 @@
   gap: 12px;
 }
 
+.clientes-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .clientes-aviso:not(:empty) {
   margin-top: 16px;
   padding: 10px 14px;

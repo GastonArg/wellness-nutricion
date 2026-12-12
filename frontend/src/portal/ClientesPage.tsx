@@ -6,6 +6,7 @@ import { formatearFecha, normalizarBusqueda } from '../lib/formato'
 import { enlaceWhatsApp, formatearTelefono } from '../lib/telefono'
 import { AltaClienteDialogo } from './AltaClienteDialogo'
 import { FichaClienteDialogo, type ModoFicha } from './FichaClienteDialogo'
+import { FlujoEstadosDialogo } from './FlujoEstadosDialogo'
 import { MenuCliente } from './MenuCliente'
 import './ClientesPage.css'
 
@@ -26,6 +27,7 @@ export function ClientesPage() {
   const [estadoId, setEstadoId] = useState('')
   const [dandoAlta, setDandoAlta] = useState(false)
   const [ficha, setFicha] = useState<{ id: string; modo: ModoFicha }>()
+  const [viendoFlujo, setViendoFlujo] = useState(false)
   const [aviso, setAviso] = useState('')
 
   const alVencer = useCallback(
@@ -96,21 +98,34 @@ export function ClientesPage() {
     <>
       <div className="clientes-titulo">
         <h1>Clientes</h1>
-        <button
-          type="button"
-          className="boton-portal"
-          onClick={() => {
-            setAviso('')
-            setDandoAlta(true)
-          }}
-        >
-          + Agregar persona
-        </button>
+        <div className="clientes-acciones">
+          <button
+            type="button"
+            className="boton-portal secundario"
+            onClick={() => setViendoFlujo(true)}
+          >
+            Ver flujo de estados
+          </button>
+          <button
+            type="button"
+            className="boton-portal"
+            onClick={() => {
+              setAviso('')
+              setDandoAlta(true)
+            }}
+          >
+            + Agregar persona
+          </button>
+        </div>
       </div>
       <p className="clientes-aviso" role="status">
         {aviso}
       </p>
       {avisoError}
+
+      {viendoFlujo && (
+        <FlujoEstadosDialogo catalogos={catalogos} onCerrar={() => setViendoFlujo(false)} />
+      )}
 
       {dandoAlta && (
         <AltaClienteDialogo
