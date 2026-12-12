@@ -268,8 +268,8 @@ namespace WellnessNutricion.Api.Migrations
 
                     b.Property<string>("Telefono")
                         .IsRequired()
-                        .HasMaxLength(30)
-                        .HasColumnType("character varying(30)");
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
 
                     b.Property<string>("TokenAcceso")
                         .HasMaxLength(64)
@@ -299,6 +299,8 @@ namespace WellnessNutricion.Api.Migrations
                             t.HasCheckConstraint("CK_Cliente_FechaPago", "NOT \"PagoRecibido\" OR \"FechaPago\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Cliente_Origen", "\"Origen\" IN ('test_efca', 'manual')");
+
+                            t.HasCheckConstraint("CK_Cliente_Telefono", "\"Telefono\" ~ '^\\+549[0-9]{10}$'");
                         });
                 });
 

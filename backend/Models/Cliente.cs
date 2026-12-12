@@ -15,7 +15,8 @@ public class Cliente
     [MaxLength(150)]
     public string Email { get; set; } = string.Empty;
 
-    [MaxLength(30)]
+    // Normalizado en E.164, ej. +5493428999567 (regla 4.8, ver Services/Telefono.cs).
+    [MaxLength(16)]
     public string Telefono { get; set; } = string.Empty;
 
     // Si se informa, debe ser de una persona de 18 años o más.

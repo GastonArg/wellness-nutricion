@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -14,7 +13,7 @@ namespace WellnessNutricion.Api.Controllers;
 [ApiController]
 [AllowAnonymous]
 [Route("api/test-efca")]
-public partial class TestEfcaController : ControllerBase
+public class TestEfcaController : ControllerBase
 {
     public const string PoliticaEnvio = "envio-test-efca";
 
@@ -184,11 +183,12 @@ public partial class TestEfcaController : ControllerBase
             }
         }
 
-        var telefono = envio.Telefono.Trim();
-        if (!TelefonoValido().IsMatch(telefono) || telefono.Count(char.IsDigit) < 6)
+        var telefono = Telefono.Normalizar(envio.CodigoArea, envio.NumeroTelefono);
+        if (telefono is null)
         {
-            ModelState.AddModelError(nameof(envio.Telefono),
-                "Ingresá un teléfono válido (solo números, espacios, +, - o paréntesis).");
+            var vacio = string.IsNullOrWhiteSpace(envio.CodigoArea)
+                && string.IsNullOrWhiteSpace(envio.NumeroTelefono);
+            ModelState.AddModelError(nameof(Telefono), vacio ? Telefono.MensajeVacio : Telefono.MensajeInvalido);
         }
 
         if (envio.FechaNacimiento is { } nacimiento)
@@ -220,7 +220,7 @@ public partial class TestEfcaController : ControllerBase
             envio.IdEnvio,
             envio.Nombre.Trim(),
             envio.Email.Trim().ToLowerInvariant(),
-            telefono,
+            telefono!,
             envio.FechaNacimiento,
             envio.ObjetivoId);
     }
@@ -276,9 +276,6 @@ public partial class TestEfcaController : ControllerBase
 
     private static InvalidOperationException FaltaUmbral(Fenotipo f) =>
         new($"El fenotipo '{f.Codigo}' no tiene umbrales o puntaje máximo cargados.");
-
-    [GeneratedRegex(@"^[0-9+\-() ]{6,30}$")]
-    private static partial Regex TelefonoValido();
 }
 
 // ── Lo que se recibe ──
@@ -300,9 +297,9 @@ public record EnvioTestSolicitud(
     [MaxLength(150, ErrorMessage = "El correo es demasiado largo.")]
     string Email,
 
-    [Required(ErrorMessage = "Ingresá tu WhatsApp o teléfono.")]
-    [MaxLength(30, ErrorMessage = "El teléfono es demasiado largo.")]
-    string Telefono,
+    // Se validan juntos (regla 4.8); el error vuelve en "telefono".
+    string? CodigoArea,
+    string? NumeroTelefono,
 
     DateOnly? FechaNacimiento,
     int? ObjetivoId,

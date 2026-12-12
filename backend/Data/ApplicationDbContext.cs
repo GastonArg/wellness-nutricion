@@ -71,6 +71,11 @@ public class ApplicationDbContext : DbContext
                 "CK_Cliente_Origen",
                 "\"Origen\" IN ('test_efca', 'manual')");
 
+            // E.164 con el 9 de celular (regla 4.8).
+            t.HasCheckConstraint(
+                "CK_Cliente_Telefono",
+                "\"Telefono\" ~ '^\\+549[0-9]{10}$'");
+
             // Si hay pago recibido, la fecha de pago es obligatoria.
             t.HasCheckConstraint(
                 "CK_Cliente_FechaPago",

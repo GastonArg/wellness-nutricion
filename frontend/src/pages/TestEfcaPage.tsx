@@ -8,6 +8,8 @@ import {
   type FormularioTest,
 } from '../api/testEfca'
 import { BloqueConsentimiento } from '../components/BloqueConsentimiento'
+import { CampoTelefono } from '../components/CampoTelefono'
+import { validarTelefono } from '../lib/telefono'
 import './TestEfcaPage.css'
 
 const OPCIONES = [
@@ -19,14 +21,14 @@ const OPCIONES = [
 ]
 
 const EMAIL_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const TELEFONO_VALIDO = /^[0-9+\-() ]{6,30}$/
 
 type Campo = 'nombre' | 'email' | 'telefono' | 'fechaNacimiento' | 'objetivoId'
 
 interface Datos {
   nombre: string
   email: string
-  telefono: string
+  codigoArea: string
+  numeroTelefono: string
   fechaNacimiento: string
   objetivoId: string
 }
@@ -50,7 +52,8 @@ export function TestEfcaPage() {
   const [datos, setDatos] = useState<Datos>({
     nombre: '',
     email: '',
-    telefono: '',
+    codigoArea: '',
+    numeroTelefono: '',
     fechaNacimiento: '',
     objetivoId: '',
   })
@@ -96,8 +99,9 @@ export function TestEfcaPage() {
   const porcentaje = (respondidas / preguntas.length) * 100
   const fechaMaxima = fechaMaximaNacimiento()
 
-  function cambiarDato(campo: Campo, valor: string) {
-    setDatos((d) => ({ ...d, [campo]: valor }))
+  function cambiarDato(dato: keyof Datos, valor: string) {
+    const campo: Campo = dato === 'codigoArea' || dato === 'numeroTelefono' ? 'telefono' : dato
+    setDatos((d) => ({ ...d, [dato]: valor }))
     setErrores((e) => ({ ...e, [campo]: undefined }))
   }
 
@@ -125,12 +129,8 @@ export function TestEfcaPage() {
     const nuevos: Partial<Record<Campo, string>> = {}
     if (!datos.nombre.trim()) nuevos.nombre = 'Ingresá tu nombre y apellido.'
     if (!EMAIL_VALIDO.test(datos.email.trim())) nuevos.email = 'Ingresá un correo electrónico válido.'
-    const telefono = datos.telefono.trim()
-    if (!telefono) {
-      nuevos.telefono = 'Ingresá tu WhatsApp o teléfono.'
-    } else if (!TELEFONO_VALIDO.test(telefono) || telefono.replace(/\D/g, '').length < 6) {
-      nuevos.telefono = 'Ingresá un teléfono válido (solo números, espacios, +, - o paréntesis).'
-    }
+    const errorTelefono = validarTelefono(datos.codigoArea, datos.numeroTelefono)
+    if (errorTelefono) nuevos.telefono = errorTelefono
     if (datos.fechaNacimiento && datos.fechaNacimiento > fechaMaxima) {
       nuevos.fechaNacimiento = 'El programa es para personas adultas (18 años o más).'
     }
@@ -159,7 +159,8 @@ export function TestEfcaPage() {
         respuestas: preguntas.map((p) => ({ preguntaId: p.id, valor: respuestas[p.id] })),
         nombre: datos.nombre.trim(),
         email: datos.email.trim(),
-        telefono: datos.telefono.trim(),
+        codigoArea: datos.codigoArea,
+        numeroTelefono: datos.numeroTelefono,
         fechaNacimiento: datos.fechaNacimiento || null,
         objetivoId: datos.objetivoId ? Number(datos.objetivoId) : null,
         textoConsentimientoId: formulario.consentimiento.id,
@@ -323,28 +324,15 @@ export function TestEfcaPage() {
               )}
             </div>
 
-            <div className="campo">
-              <label htmlFor="telefono">WhatsApp / Teléfono *</label>
-              <input
-                id="telefono"
-                ref={(el) => {
-                  campos.current.telefono = el
-                }}
-                type="tel"
-                autoComplete="tel"
-                placeholder="Ej: +54 9 11 1234-5678"
-                maxLength={30}
-                value={datos.telefono}
-                onChange={(e) => cambiarDato('telefono', e.target.value)}
-                aria-invalid={!!errores.telefono}
-                aria-describedby={errores.telefono ? 'telefono-error' : undefined}
-              />
-              {errores.telefono && (
-                <span id="telefono-error" className="campo-error">
-                  {errores.telefono}
-                </span>
-              )}
-            </div>
+            <CampoTelefono
+              codigoArea={datos.codigoArea}
+              numero={datos.numeroTelefono}
+              error={errores.telefono}
+              refCodigoArea={(el) => {
+                campos.current.telefono = el
+              }}
+              onCambiar={cambiarDato}
+            />
 
             <div className="campo">
               <label htmlFor="fechaNacimiento">Fecha de nacimiento</label>

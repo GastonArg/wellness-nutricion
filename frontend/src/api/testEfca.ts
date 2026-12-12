@@ -51,7 +51,8 @@ export interface EnvioTest {
   respuestas: { preguntaId: number; valor: number }[]
   nombre: string
   email: string
-  telefono: string
+  codigoArea: string
+  numeroTelefono: string
   fechaNacimiento: string | null
   objetivoId: number | null
   textoConsentimientoId: number
