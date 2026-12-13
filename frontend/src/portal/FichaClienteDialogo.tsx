@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   editarCliente,
   ErrorClienteInexistente,
@@ -13,8 +13,16 @@ import { enlaceWhatsApp, formatearTelefono, separarTelefono } from '../lib/telef
 import { aSolicitud } from './acciones'
 import { DialogoPortal } from './DialogoPortal'
 import { FormularioCliente } from './FormularioCliente'
+import { HistorialCliente } from './HistorialCliente'
 
 export type ModoFicha = 'ver' | 'editar'
+
+const SOLAPAS = [
+  { id: 'principal', titulo: 'Principal' },
+  { id: 'historial', titulo: 'Historial' },
+] as const
+
+type Solapa = (typeof SOLAPAS)[number]['id']
 
 interface Props {
   id: string
@@ -26,7 +34,7 @@ interface Props {
   onSesionVencida: () => void
 }
 
-// Ficha del cliente: detalle en solo lectura y edición (HU-05).
+// Ficha del cliente: detalle en solo lectura, edición (HU-05) e historial (HU-10).
 export function FichaClienteDialogo({
   id,
   modoInicial,
@@ -37,6 +45,7 @@ export function FichaClienteDialogo({
   onSesionVencida,
 }: Props) {
   const [modo, setModo] = useState(modoInicial)
+  const [solapa, setSolapa] = useState<Solapa>('principal')
   const [cliente, setCliente] = useState<ClienteDetalle>()
   const [error, setError] = useState<'red' | 'inexistente'>()
   const [intento, setIntento] = useState(0)
@@ -63,16 +72,32 @@ export function FichaClienteDialogo({
     setIntento((n) => n + 1)
   }
 
+  // Con las flechas se pasa de una solapa a la otra.
+  function moverSolapa(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
+    const otra = solapa === 'principal' ? 'historial' : 'principal'
+    setSolapa(otra)
+    document.getElementById(`solapa-${otra}`)?.focus()
+  }
+
   return (
     <DialogoPortal titulo={cliente?.nombre ?? 'Ficha del cliente'} onCerrar={onCerrar}>
-      {/* La solapa Historial se habilita con HU-10. */}
-      <div className="solapas" role="tablist">
-        <button type="button" role="tab" id="solapa-principal" aria-selected aria-controls="panel-principal">
-          Principal
-        </button>
-        <button type="button" role="tab" aria-selected={false} disabled>
-          Historial
-        </button>
+      <div className="solapas" role="tablist" onKeyDown={moverSolapa}>
+        {SOLAPAS.map(({ id: clave, titulo }) => (
+          <button
+            key={clave}
+            type="button"
+            role="tab"
+            id={`solapa-${clave}`}
+            aria-selected={solapa === clave}
+            aria-controls={`panel-${clave}`}
+            tabIndex={solapa === clave ? 0 : -1}
+            disabled={!cliente}
+            onClick={() => setSolapa(clave)}
+          >
+            {titulo}
+          </button>
+        ))}
       </div>
 
       {!cliente && (
@@ -95,60 +120,94 @@ export function FichaClienteDialogo({
         </>
       )}
 
-      {cliente && modo === 'ver' && (
-        <>
-          <div
-            className="dialogo-cuerpo"
-            role="tabpanel"
-            id="panel-principal"
-            aria-labelledby="solapa-principal"
-          >
-            <Detalle cliente={cliente} />
-          </div>
-          <div className="dialogo-pie dialogo-botones">
-            <button type="button" className="boton-portal secundario" onClick={onCerrar}>
-              Cerrar
-            </button>
-            <button type="button" className="boton-portal" onClick={() => setModo('editar')}>
-              Editar
-            </button>
-          </div>
-        </>
+      {cliente && (
+        // Sigue montada al pasar al historial, para no perder lo que se esté editando.
+        <div
+          className="solapa-panel"
+          role="tabpanel"
+          id="panel-principal"
+          aria-labelledby="solapa-principal"
+          hidden={solapa !== 'principal'}
+        >
+          {modo === 'ver' && (
+            <>
+              <div className="dialogo-cuerpo">
+                <Detalle cliente={cliente} />
+              </div>
+              <div className="dialogo-pie dialogo-botones">
+                <button type="button" className="boton-portal secundario" onClick={onCerrar}>
+                  Cerrar
+                </button>
+                <button type="button" className="boton-portal" onClick={() => setModo('editar')}>
+                  Editar
+                </button>
+              </div>
+            </>
+          )}
+
+          {modo === 'editar' && (
+            <FormularioCliente
+              inicial={aFormulario(cliente)}
+              catalogos={{
+                planes: conActual(catalogos.planes, cliente.plan),
+                fenotipos: conActual(catalogos.fenotipos, cliente.fenotipo),
+                objetivos: conActual(catalogos.objetivos, cliente.objetivo),
+              }}
+              onCancelar={onCerrar}
+              onVerExistente={onVerExistente}
+              onRecargar={recargar}
+              onSesionVencida={onSesionVencida}
+              seguimiento={{
+                pago: { recibido: cliente.pagoRecibido, fecha: cliente.fechaPago ?? '' },
+                estadoId: cliente.estadoId,
+                estados: catalogos.estados,
+                transiciones: catalogos.transiciones,
+                ultimaAccion: cliente.ultimaAccion,
+                programada: cliente.proximaAccion,
+                acciones: catalogos.acciones,
+              }}
+              onEnviar={async (datos, { pago, acciones, ...opciones }) => {
+                await editarCliente(id, {
+                  ...datos,
+                  ...opciones,
+                  pagoRecibido: pago.recibido,
+                  fechaPago: pago.fecha || null,
+                  ...aSolicitud(acciones, cliente.proximaAccion),
+                  version: cliente.version,
+                })
+                onGuardado(datos.nombre)
+              }}
+            />
+          )}
+        </div>
       )}
 
-      {cliente && modo === 'editar' && (
-        <FormularioCliente
-          inicial={aFormulario(cliente)}
-          catalogos={{
-            planes: conActual(catalogos.planes, cliente.plan),
-            fenotipos: conActual(catalogos.fenotipos, cliente.fenotipo),
-            objetivos: conActual(catalogos.objetivos, cliente.objetivo),
-          }}
-          onCancelar={onCerrar}
-          onVerExistente={onVerExistente}
-          onRecargar={recargar}
-          onSesionVencida={onSesionVencida}
-          seguimiento={{
-            pago: { recibido: cliente.pagoRecibido, fecha: cliente.fechaPago ?? '' },
-            estadoId: cliente.estadoId,
-            estados: catalogos.estados,
-            transiciones: catalogos.transiciones,
-            ultimaAccion: cliente.ultimaAccion,
-            programada: cliente.proximaAccion,
-            acciones: catalogos.acciones,
-          }}
-          onEnviar={async (datos, { pago, acciones, ...opciones }) => {
-            await editarCliente(id, {
-              ...datos,
-              ...opciones,
-              pagoRecibido: pago.recibido,
-              fechaPago: pago.fecha || null,
-              ...aSolicitud(acciones, cliente.proximaAccion),
-              version: cliente.version,
-            })
-            onGuardado(datos.nombre)
-          }}
-        />
+      {cliente && solapa === 'historial' && (
+        <div
+          className="solapa-panel"
+          role="tabpanel"
+          id="panel-historial"
+          aria-labelledby="solapa-historial"
+        >
+          <div className="dialogo-cuerpo">
+            <HistorialCliente id={id} onSesionVencida={onSesionVencida} />
+          </div>
+          <div className="dialogo-pie dialogo-botones">
+            {modo === 'ver' ? (
+              <button type="button" className="boton-portal secundario" onClick={onCerrar}>
+                Cerrar
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="boton-portal secundario"
+                onClick={() => setSolapa('principal')}
+              >
+                Volver a la edición
+              </button>
+            )}
+          </div>
+        </div>
       )}
     </DialogoPortal>
   )

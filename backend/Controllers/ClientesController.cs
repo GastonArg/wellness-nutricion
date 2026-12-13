@@ -110,6 +110,39 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 c.Observacion, c.Origen, ultima, pendiente, Version(c));
     }
 
+    // GET: api/clientes/{id}/historial
+    // Acciones de seguimiento y auditoría completas, de lo más nuevo a lo más viejo (HU-10).
+    // La auditoría es de solo inserción: no hay forma de editarla ni borrarla, y la base lo rechaza.
+    [HttpGet("{id:guid}/historial")]
+    public async Task<ActionResult<HistorialRespuesta>> GetHistorial(Guid id, CancellationToken ct)
+    {
+        if (!await db.Clientes.AnyAsync(c => c.Id == id, ct))
+        {
+            return NotFound();
+        }
+
+        // Primero la pendiente, si hay.
+        var acciones = await db.HistorialAcciones.AsNoTracking()
+            .Where(h => h.ClienteId == id)
+            .OrderBy(h => h.FechaRealizada != null)
+            .ThenByDescending(h => h.FechaRealizada)
+            .ThenByDescending(h => h.CreadoEn)
+            .Select(h => new AccionHistorialRespuesta(
+                h.Id, h.Accion.Descripcion, h.FechaRealizada, h.FechaProgramada,
+                h.Administrador == null ? null : h.Administrador.Nombre))
+            .ToListAsync(ct);
+
+        var actividad = await db.RegistrosActividad.AsNoTracking()
+            .Where(r => r.ClienteId == id)
+            .OrderByDescending(r => r.CreadoEn)
+            .ThenBy(r => r.Id)
+            .Select(r => new ActividadRespuesta(
+                r.Id, r.Administrador == null ? null : r.Administrador.Nombre, r.Descripcion, r.CreadoEn))
+            .ToListAsync(ct);
+
+        return new HistorialRespuesta(acciones, actividad);
+    }
+
     // POST: api/clientes
     // Alta manual (HU-04). El estado inicial es libre, aunque no haya pago (regla 4.2).
     [HttpPost]
@@ -639,6 +672,15 @@ public record ClienteDetalleRespuesta(
     DateTime Version);
 
 public record ProximaAccionRespuesta(int Id, string Descripcion, DateOnly? Fecha);
+
+public record HistorialRespuesta(List<AccionHistorialRespuesta> Acciones, List<ActividadRespuesta> Actividad);
+
+// FechaRealizada nula: es la pendiente.
+public record AccionHistorialRespuesta(
+    Guid Id, string Descripcion, DateOnly? FechaRealizada, DateOnly? FechaProgramada, string? Autor);
+
+// Autor nulo: no lo hizo una administradora (por ejemplo, el alta desde el test).
+public record ActividadRespuesta(Guid Id, string? Autor, string Descripcion, DateTime Fecha);
 
 public record ConfirmacionEstadoRespuesta(string Mensaje);
 

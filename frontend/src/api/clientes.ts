@@ -126,6 +126,25 @@ export interface Cambio {
   descripcion: string
 }
 
+// Acciones (primero la pendiente) y auditoría, de lo más nuevo a lo más viejo.
+export interface Historial {
+  acciones: AccionHistorial[]
+  actividad: Actividad[]
+}
+
+export interface AccionHistorial {
+  id: string
+  descripcion: string
+  fechaRealizada: string | null // nula: es la pendiente
+  fechaProgramada: string | null
+  autor: string | null
+}
+
+export interface Actividad extends Cambio {
+  id: string
+  fecha: string // fecha y hora, UTC
+}
+
 // Ya hay un cliente con ese correo.
 export class ErrorCorreoExistente extends Error {
   readonly cliente: { id: string; nombre: string }
@@ -153,6 +172,12 @@ export class ErrorClienteInexistente extends Error {}
 
 export async function obtenerCliente(id: string): Promise<ClienteDetalle> {
   const respuesta = await fetch(`/api/clientes/${id}`)
+  await verificar(respuesta)
+  return respuesta.json()
+}
+
+export async function obtenerHistorial(id: string): Promise<Historial> {
+  const respuesta = await fetch(`/api/clientes/${id}/historial`)
   await verificar(respuesta)
   return respuesta.json()
 }

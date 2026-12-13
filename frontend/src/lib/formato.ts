@@ -3,6 +3,21 @@ export function formatearFecha(fecha: string): string {
   return fecha.split('-').reverse().join('/')
 }
 
+const FECHA_HORA = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+// Momento en UTC → "12/12/2026, 19:30", siempre en hora argentina.
+export function formatearFechaHora(momento: string): string {
+  return FECHA_HORA.format(new Date(momento))
+}
+
 // "Mail Semana 1, el 20/09/2026"
 export function describirAccion(accion: { descripcion: string; fecha: string | null }): string {
   return accion.fecha

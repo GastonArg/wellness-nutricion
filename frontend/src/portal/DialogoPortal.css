@@ -15,6 +15,7 @@
 
 /* El título y los botones quedan fijos; se desplaza el contenido. */
 .dialogo-marco,
+.solapa-panel,
 .dialogo form {
   display: flex;
   flex-direction: column;
@@ -158,6 +159,75 @@
 .solapas button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.solapa-panel[hidden] {
+  display: none;
+}
+
+/* ── Historial ── */
+.historial {
+  display: grid;
+  gap: 28px;
+}
+
+.historial h3 {
+  margin-bottom: 10px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--p-salvia-oscuro);
+}
+
+.historial ul {
+  display: grid;
+  gap: 8px;
+  list-style: none;
+}
+
+.historial li {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+
+.historial-acciones li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 14px;
+  border: 1px solid var(--p-linea);
+  border-radius: 8px;
+}
+
+.historial-acciones .pendiente {
+  border-style: dashed;
+  border-color: #e5d2ac;
+  background: #fbf4e4;
+}
+
+.historial-detalle {
+  display: block;
+  margin-top: 2px;
+}
+
+.historial-detalle,
+.historial-vacio,
+.historial time {
+  font-size: 0.8rem;
+  color: var(--p-tinta-suave);
+}
+
+.historial-vacio {
+  margin-top: 8px;
+}
+
+.historial-actividad li {
+  padding-left: 12px;
+  border-left: 2px solid var(--p-linea);
+}
+
+.historial-mas {
+  margin-top: 12px;
 }
 
 /* ── Ficha en solo lectura ── */

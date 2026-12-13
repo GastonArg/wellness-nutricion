@@ -215,6 +215,7 @@ namespace WellnessNutricion.Api.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<DateTime?>("ActualizadoEn")
+                        .IsConcurrencyToken()
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<DateTime>("CreadoEn")
