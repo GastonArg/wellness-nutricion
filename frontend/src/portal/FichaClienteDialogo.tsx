@@ -132,13 +132,20 @@ export function FichaClienteDialogo({
             estadoId: cliente.estadoId,
             estados: catalogos.estados,
             transiciones: catalogos.transiciones,
+            proxima: {
+              accionId: String(cliente.proximaAccion?.id ?? ''),
+              fecha: cliente.proximaAccion?.fecha ?? '',
+            },
+            acciones: conActual(catalogos.acciones, cliente.proximaAccion),
           }}
-          onEnviar={async (datos, { pago, ...opciones }) => {
+          onEnviar={async (datos, { pago, proxima, ...opciones }) => {
             await editarCliente(id, {
               ...datos,
               ...opciones,
               pagoRecibido: pago.recibido,
               fechaPago: pago.fecha || null,
+              proximaAccionId: proxima.accionId ? Number(proxima.accionId) : null,
+              fechaProgramada: proxima.fecha || null,
               version: cliente.version,
             })
             onGuardado(datos.nombre)
@@ -171,6 +178,11 @@ function Detalle({ cliente: c }: { cliente: ClienteDetalle }) {
         {c.fechaNacimiento ? formatearFecha(c.fechaNacimiento) : 'Sin dato'}
       </Dato>
       <Dato nombre="Objetivo principal">{c.objetivo?.descripcion ?? 'Sin definir'}</Dato>
+      <Dato nombre="Próxima acción">
+        {c.proximaAccion
+          ? `${c.proximaAccion.descripcion}${c.proximaAccion.fecha ? `, el ${formatearFecha(c.proximaAccion.fecha)}` : ''}`
+          : 'Sin programar'}
+      </Dato>
       <Dato nombre="Origen">{c.origen === 'test_efca' ? 'Test EFCA' : 'Carga manual'}</Dato>
       <Dato nombre="Notas / Observaciones" completo>
         {c.observacion ?? 'Sin notas'}

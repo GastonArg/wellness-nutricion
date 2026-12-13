@@ -176,7 +176,7 @@ public sealed class EstadoClienteTests : IDisposable
         var c = await Abrir();
         return await _app.Cliente.PutAsJsonAsync($"/api/clientes/{_id}", new EdicionClienteSolicitud(
             c.Nombre, c.Email, "342", "8999567", null, null, c.FechaInscripcion, null, null, null,
-            pago ?? c.PagoRecibido, c.FechaPago, estadoId, c.Version, ConfirmarEstado: confirmar));
+            pago ?? c.PagoRecibido, c.FechaPago, estadoId, null, null, c.Version, ConfirmarEstado: confirmar));
     }
 
     private async Task SinCambios(int estadoId)

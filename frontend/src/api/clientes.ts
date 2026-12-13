@@ -38,6 +38,7 @@ export interface Catalogos {
   fenotipos: Opcion[]
   objetivos: Opcion[]
   transiciones: Transicion[]
+  acciones: Opcion[]
 }
 
 // Cambio de estado previsto en el flujo del programa.
@@ -81,6 +82,8 @@ export type EdicionCliente = DatosCliente & {
   pagoRecibido: boolean
   fechaPago: string | null
   estadoId: number
+  proximaAccionId: number | null
+  fechaProgramada: string | null
   version: string
   forzar: boolean
   confirmarEstado: boolean
@@ -103,6 +106,7 @@ export interface ClienteDetalle {
   fechaNacimiento: string | null
   observacion: string | null
   origen: 'test_efca' | 'manual'
+  proximaAccion: (Opcion & { fecha: string | null }) | null
   version: string
 }
 

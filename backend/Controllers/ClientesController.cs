@@ -56,7 +56,9 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 .Select(o => new OpcionRespuesta(o.Id, o.Descripcion)).ToListAsync(ct),
             await db.TransicionesEstado.AsNoTracking().Where(t => t.EstaActivo).OrderBy(t => t.Id)
                 .Select(t => new TransicionRespuesta(
-                    t.EstadoOrigenId, t.EstadoDestinoId, t.Evento, t.RequiereConfirmacion)).ToListAsync(ct));
+                    t.EstadoOrigenId, t.EstadoDestinoId, t.Evento, t.RequiereConfirmacion)).ToListAsync(ct),
+            await db.Acciones.AsNoTracking().Where(a => a.EstaActivo).OrderBy(a => a.Orden)
+                .Select(a => new OpcionRespuesta(a.Id, a.Descripcion)).ToListAsync(ct));
 
         // Como en el prototipo, quien finalizó sin pagar no suma como pago pendiente.
         var indicadores = new IndicadoresRespuesta(
@@ -84,6 +86,10 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             .Include(x => x.Plan)
             .Include(x => x.Objetivo)
             .SingleOrDefaultAsync(x => x.Id == id, ct);
+        var pendiente = await db.HistorialAcciones.AsNoTracking()
+            .Where(h => h.ClienteId == id && h.FechaRealizada == null)
+            .Select(h => new ProximaAccionRespuesta(h.AccionId, h.Accion.Descripcion, h.FechaProgramada))
+            .SingleOrDefaultAsync(ct);
 
         return c is null
             ? NotFound()
@@ -95,7 +101,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 c.EstadoId, c.Estado.Descripcion,
                 EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId),
                 c.PagoRecibido, c.FechaPago, c.FechaInscripcion, c.FechaNacimiento,
-                c.Observacion, c.Origen, Version(c));
+                c.Observacion, c.Origen, pendiente, Version(c));
     }
 
     // POST: api/clientes
@@ -152,7 +158,8 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     }
 
     // PUT: api/clientes/{id}
-    // Edición de los datos (HU-05), registro del pago (HU-06) y cambio de estado (HU-07).
+    // Edición de los datos (HU-05), registro del pago (HU-06), cambio de estado (HU-07) y
+    // próxima acción de seguimiento (HU-08).
     // 409: el correo es de otro cliente. 412: alguien lo modificó desde que se abrió la ficha;
     // se avisa sin bloquear, y con Forzar = true se guarda igual. 428: el cambio de estado es una
     // excepción y falta ConfirmarEstado = true.
@@ -186,6 +193,11 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         {
             ModelState.AddModelError(nameof(edicion.EstadoId), "El estado elegido no es válido.");
         }
+
+        var pendiente = await db.HistorialAcciones
+            .Include(h => h.Accion)
+            .SingleOrDefaultAsync(h => h.ClienteId == id && h.FechaRealizada == null, ct);
+        var accion = await ValidarProximaAccionAsync(edicion, pendiente, ct);
 
         var datos = await ValidarAsync(edicion, edicion.FechaInscripcion ?? default, cliente, ct);
         if (datos is null)
@@ -239,12 +251,18 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             cambios.Add(cambioEstado.Auditoria);
         }
 
+        var ahora = DateTime.UtcNow;
+        if (ProgramarAccion(cliente, pendiente, accion, edicion.FechaProgramada, ahora) is { } programada)
+        {
+            cambios.Add(programada);
+        }
+
         if (cambios.Count == 0)
         {
             return NoContent();
         }
 
-        var ahora = DateTime.UtcNow;
+        var versionLeida = Version(cliente);
         cliente.ActualizadoEn = ahora;
         foreach (var cambio in cambios)
         {
@@ -268,10 +286,80 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 return Conflict(cargadoRecien);
             }
 
+            // Dos guardados a la vez programaron una acción: la base admite una sola pendiente.
+            if (await db.Clientes.AnyAsync(
+                c => c.Id == id && (c.ActualizadoEn ?? c.CreadoEn) != versionLeida, ct))
+            {
+                return await ModificadoPorOtraAsync(id, edicion.Version, ct);
+            }
+
             throw;
         }
 
         return NoContent();
+    }
+
+    // La acción elegida, o null si no hay (o si no es válida: el error queda en ModelState).
+    // Una acción dada de baja solo se acepta si ya era la pendiente.
+    private async Task<Accion?> ValidarProximaAccionAsync(
+        EdicionClienteSolicitud edicion, HistorialAccion? pendiente, CancellationToken ct)
+    {
+        if (edicion.ProximaAccionId is not { } accionId)
+        {
+            if (edicion.FechaProgramada is not null)
+            {
+                ModelState.AddModelError(nameof(edicion.ProximaAccionId), "Elegí la acción a programar.");
+            }
+
+            return null;
+        }
+
+        var actualId = pendiente?.AccionId;
+        var accion = await db.Acciones.SingleOrDefaultAsync(
+            a => a.Id == accionId && (a.EstaActivo || a.Id == actualId), ct);
+        if (accion is null)
+        {
+            ModelState.AddModelError(nameof(edicion.ProximaAccionId), "La acción elegida no es válida.");
+        }
+
+        if (edicion.FechaProgramada is null)
+        {
+            ModelState.AddModelError(nameof(edicion.FechaProgramada), "Ingresá la fecha programada.");
+        }
+
+        return accion;
+    }
+
+    // Deja como pendiente la acción indicada, o ninguna si es null. Reemplazar reutiliza la misma
+    // fila, así nunca hay dos pendientes. Devuelve el texto de auditoría, o null si no cambió nada.
+    private string? ProgramarAccion(
+        Cliente cliente, HistorialAccion? pendiente, Accion? accion, DateOnly? fecha, DateTime momento)
+    {
+        if (pendiente?.AccionId == accion?.Id && pendiente?.FechaProgramada == fecha)
+        {
+            return null;
+        }
+
+        var texto = EdicionCliente.TextoProximaAccion(
+            pendiente?.Accion, pendiente?.FechaProgramada, accion, fecha);
+
+        if (accion is null)
+        {
+            db.HistorialAcciones.Remove(pendiente!);
+            return texto;
+        }
+
+        if (pendiente is null)
+        {
+            pendiente = new HistorialAccion { ClienteId = cliente.Id };
+            db.HistorialAcciones.Add(pendiente);
+        }
+
+        pendiente.AccionId = accion.Id;
+        pendiente.FechaProgramada = fecha;
+        pendiente.AdministradorId = User.AdministradorId();
+        pendiente.CreadoEn = momento;
+        return texto;
     }
 
     // Valida y normaliza. Si hay errores los deja en ModelState y devuelve null.
@@ -435,6 +523,10 @@ public record EdicionClienteSolicitud(
     [Required(ErrorMessage = "Elegí el estado.")]
     int? EstadoId,
 
+    // Van juntas (HU-08). Sin acción, el cliente queda sin nada programado.
+    int? ProximaAccionId,
+    DateOnly? FechaProgramada,
+
     // La que vino en la ficha: permite saber si alguien lo modificó mientras tanto.
     DateTime Version,
     bool Forzar = false,
@@ -457,7 +549,10 @@ public record ClienteDetalleRespuesta(
     DateOnly? FechaNacimiento,
     string? Observacion,
     string Origen,
+    ProximaAccionRespuesta? ProximaAccion,
     DateTime Version);
+
+public record ProximaAccionRespuesta(int Id, string Descripcion, DateOnly? Fecha);
 
 public record ConfirmacionEstadoRespuesta(string Mensaje);
 
@@ -483,7 +578,8 @@ public record CatalogosRespuesta(
     List<OpcionRespuesta> Planes,
     List<OpcionRespuesta> Fenotipos,
     List<OpcionRespuesta> Objetivos,
-    List<TransicionRespuesta> Transiciones);
+    List<TransicionRespuesta> Transiciones,
+    List<OpcionRespuesta> Acciones);
 
 public record TransicionRespuesta(int OrigenId, int DestinoId, string Evento, bool RequiereConfirmacion);
 

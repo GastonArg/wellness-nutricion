@@ -76,5 +76,15 @@ public static class EdicionCliente
         };
     }
 
+    // Programar, reprogramar, reemplazar o quitar la próxima acción (HU-08).
+    public static string TextoProximaAccion(
+        Accion? anterior, DateOnly? fechaAnterior, Accion? nueva, DateOnly? fechaNueva)
+    {
+        static string Texto(Accion? accion, DateOnly? fecha) =>
+            accion is null ? "Sin programar" : $"{accion.Descripcion} ({Fecha(fecha) ?? "sin fecha"})";
+
+        return $"Próxima acción: {Texto(anterior, fechaAnterior)} → {Texto(nueva, fechaNueva)}";
+    }
+
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd'/'MM'/'yyyy");
 }

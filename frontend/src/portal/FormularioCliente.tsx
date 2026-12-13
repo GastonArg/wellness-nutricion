@@ -35,17 +35,26 @@ export interface Pago {
   fecha: string
 }
 
-// Lo que se maneja solo al editar: pago (HU-06) y cambio de estado (HU-07).
+// Acción de seguimiento pendiente. Vacío = sin programar.
+export interface ProximaAccion {
+  accionId: string
+  fecha: string
+}
+
+// Lo que se maneja solo al editar: pago (HU-06), estado (HU-07) y próxima acción (HU-08).
 interface Seguimiento {
   pago: Pago
   estadoId: number
   estados: Opcion[]
   transiciones: Transicion[]
+  proxima: ProximaAccion
+  acciones: Opcion[]
 }
 
 export interface OpcionesGuardado {
   pago: Pago
   estadoId: number
+  proxima: ProximaAccion
   // Guardar aunque otra persona lo haya modificado mientras tanto.
   forzar: boolean
   // Aceptó un cambio de estado fuera del flujo.
@@ -82,6 +91,9 @@ export function FormularioCliente({
   const [datos, setDatos] = useState(inicial)
   const [pago, setPago] = useState<Pago>(seguimiento?.pago ?? { recibido: false, fecha: '' })
   const [estadoId, setEstadoId] = useState(seguimiento?.estadoId ?? 0)
+  const [proxima, setProxima] = useState<ProximaAccion>(
+    seguimiento?.proxima ?? { accionId: '', fecha: '' },
+  )
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState('')
   const [existente, setExistente] = useState<{ id: string; nombre: string }>()
@@ -117,6 +129,11 @@ export function FormularioCliente({
     setEstadoId(id)
     setErrores((e) => ({ ...e, estadoId: undefined }))
     setExcepcion(undefined)
+  }
+
+  function cambiarProxima(nueva: ProximaAccion) {
+    setProxima(nueva)
+    setErrores((e) => ({ ...e, proximaAccionId: undefined, fechaProgramada: undefined }))
   }
 
   function limpiarAvisos() {
@@ -158,6 +175,7 @@ export function FormularioCliente({
       nuevos.fechaPago = 'La fecha de pago no puede ser futura.'
     }
     if (faltaPago) nuevos.estadoId = FALTA_PAGO
+    if (proxima.accionId && !proxima.fecha) nuevos.fechaProgramada = 'Ingresá la fecha programada.'
     if (Object.keys(nuevos).length > 0) {
       mostrarErrores(nuevos)
       return
@@ -185,7 +203,7 @@ export function FormularioCliente({
           fechaNacimiento: datos.fechaNacimiento || null,
           objetivoId: aNumero(datos.objetivoId),
         },
-        { pago, estadoId, forzar, confirmarEstado },
+        { pago, estadoId, proxima, forzar, confirmarEstado },
       )
     } catch (error) {
       if (error instanceof ErrorCorreoExistente) {
@@ -315,6 +333,38 @@ export function FormularioCliente({
             <Opciones lista={catalogos.objetivos} />
           </select>
         </Campo>
+        {seguimiento && (
+          <>
+            <Campo id="proximaAccionId" etiqueta="Próxima acción" error={errores.proximaAccionId}>
+              <select
+                id="proximaAccionId"
+                value={proxima.accionId}
+                aria-invalid={!!errores.proximaAccionId}
+                aria-describedby={errores.proximaAccionId ? 'proximaAccionId-error' : undefined}
+                onChange={(e) =>
+                  cambiarProxima({
+                    accionId: e.target.value,
+                    fecha: e.target.value ? proxima.fecha : '',
+                  })
+                }
+              >
+                <option value="">Sin programar</option>
+                <Opciones lista={seguimiento.acciones} />
+              </select>
+            </Campo>
+            <Campo id="fechaProgramada" etiqueta="Fecha programada" error={errores.fechaProgramada}>
+              <input
+                type="date"
+                id="fechaProgramada"
+                value={proxima.fecha}
+                disabled={!proxima.accionId}
+                aria-invalid={!!errores.fechaProgramada}
+                aria-describedby={errores.fechaProgramada ? 'fechaProgramada-error' : undefined}
+                onChange={(e) => cambiarProxima({ ...proxima, fecha: e.target.value })}
+              />
+            </Campo>
+          </>
+        )}
         <Campo id="observacion" etiqueta="Notas / Observaciones" error={errores.observacion} completo>
           <textarea {...campo('observacion')} rows={3} maxLength={4000} />
         </Campo>
