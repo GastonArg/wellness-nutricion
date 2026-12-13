@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { crearCliente, type Catalogos } from '../api/clientes'
 import { fechaDeHoy } from '../lib/validaciones'
+import { Campo, Opciones } from './Campo'
 import { DialogoPortal } from './DialogoPortal'
-import { Campo, FormularioCliente, Opciones } from './FormularioCliente'
+import { FormularioCliente } from './FormularioCliente'
 
 interface Props {
   catalogos: Catalogos

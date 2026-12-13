@@ -86,5 +86,8 @@ public static class EdicionCliente
         return $"Próxima acción: {Texto(anterior, fechaAnterior)} → {Texto(nueva, fechaNueva)}";
     }
 
+    public static string TextoAccionRealizada(Accion accion, DateOnly fecha) =>
+        $"Acción realizada: {accion.Descripcion} ({Fecha(fecha)})";
+
     private static string? Fecha(DateOnly? fecha) => fecha?.ToString("dd'/'MM'/'yyyy");
 }

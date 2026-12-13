@@ -8,8 +8,9 @@ import {
   type Opcion,
 } from '../api/clientes'
 import { ErrorSinSesion } from '../api/sesion'
-import { formatearFecha } from '../lib/formato'
+import { describirAccion, formatearFecha } from '../lib/formato'
 import { enlaceWhatsApp, formatearTelefono, separarTelefono } from '../lib/telefono'
+import { aSolicitud } from './acciones'
 import { DialogoPortal } from './DialogoPortal'
 import { FormularioCliente } from './FormularioCliente'
 
@@ -132,20 +133,17 @@ export function FichaClienteDialogo({
             estadoId: cliente.estadoId,
             estados: catalogos.estados,
             transiciones: catalogos.transiciones,
-            proxima: {
-              accionId: String(cliente.proximaAccion?.id ?? ''),
-              fecha: cliente.proximaAccion?.fecha ?? '',
-            },
-            acciones: conActual(catalogos.acciones, cliente.proximaAccion),
+            ultimaAccion: cliente.ultimaAccion,
+            programada: cliente.proximaAccion,
+            acciones: catalogos.acciones,
           }}
-          onEnviar={async (datos, { pago, proxima, ...opciones }) => {
+          onEnviar={async (datos, { pago, acciones, ...opciones }) => {
             await editarCliente(id, {
               ...datos,
               ...opciones,
               pagoRecibido: pago.recibido,
               fechaPago: pago.fecha || null,
-              proximaAccionId: proxima.accionId ? Number(proxima.accionId) : null,
-              fechaProgramada: proxima.fecha || null,
+              ...aSolicitud(acciones, cliente.proximaAccion),
               version: cliente.version,
             })
             onGuardado(datos.nombre)
@@ -178,10 +176,11 @@ function Detalle({ cliente: c }: { cliente: ClienteDetalle }) {
         {c.fechaNacimiento ? formatearFecha(c.fechaNacimiento) : 'Sin dato'}
       </Dato>
       <Dato nombre="Objetivo principal">{c.objetivo?.descripcion ?? 'Sin definir'}</Dato>
+      <Dato nombre="Última acción">
+        {c.ultimaAccion ? describirAccion(c.ultimaAccion) : 'Sin registrar'}
+      </Dato>
       <Dato nombre="Próxima acción">
-        {c.proximaAccion
-          ? `${c.proximaAccion.descripcion}${c.proximaAccion.fecha ? `, el ${formatearFecha(c.proximaAccion.fecha)}` : ''}`
-          : 'Sin programar'}
+        {c.proximaAccion ? describirAccion(c.proximaAccion) : 'Sin programar'}
       </Dato>
       <Dato nombre="Origen">{c.origen === 'test_efca' ? 'Test EFCA' : 'Carga manual'}</Dato>
       <Dato nombre="Notas / Observaciones" completo>

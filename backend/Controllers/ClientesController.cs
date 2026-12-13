@@ -90,6 +90,12 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             .Where(h => h.ClienteId == id && h.FechaRealizada == null)
             .Select(h => new ProximaAccionRespuesta(h.AccionId, h.Accion.Descripcion, h.FechaProgramada))
             .SingleOrDefaultAsync(ct);
+        var ultima = await db.HistorialAcciones.AsNoTracking()
+            .Where(h => h.ClienteId == id && h.FechaRealizada != null)
+            .OrderByDescending(h => h.FechaRealizada)
+            .ThenByDescending(h => h.CreadoEn)
+            .Select(h => new AccionRespuesta(h.Accion.Descripcion, h.FechaRealizada))
+            .FirstOrDefaultAsync(ct);
 
         return c is null
             ? NotFound()
@@ -101,7 +107,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 c.EstadoId, c.Estado.Descripcion,
                 EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId),
                 c.PagoRecibido, c.FechaPago, c.FechaInscripcion, c.FechaNacimiento,
-                c.Observacion, c.Origen, pendiente, Version(c));
+                c.Observacion, c.Origen, ultima, pendiente, Version(c));
     }
 
     // POST: api/clientes
@@ -159,7 +165,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
 
     // PUT: api/clientes/{id}
     // Edición de los datos (HU-05), registro del pago (HU-06), cambio de estado (HU-07) y
-    // próxima acción de seguimiento (HU-08).
+    // acciones de seguimiento: programar (HU-08) y registrar las realizadas (HU-09).
     // 409: el correo es de otro cliente. 412: alguien lo modificó desde que se abrió la ficha;
     // se avisa sin bloquear, y con Forzar = true se guarda igual. 428: el cambio de estado es una
     // excepción y falta ConfirmarEstado = true.
@@ -198,6 +204,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             .Include(h => h.Accion)
             .SingleOrDefaultAsync(h => h.ClienteId == id && h.FechaRealizada == null, ct);
         var accion = await ValidarProximaAccionAsync(edicion, pendiente, ct);
+        var ultimaAccion = await ValidarUltimaAccionAsync(edicion, hoy, ct);
 
         var datos = await ValidarAsync(edicion, edicion.FechaInscripcion ?? default, cliente, ct);
         if (datos is null)
@@ -208,6 +215,15 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         if (!edicion.Forzar && edicion.Version != Version(cliente))
         {
             return await ModificadoPorOtraAsync(id, edicion.Version, ct);
+        }
+
+        // Después de la versión: si otra persona ya la marcó, primero se avisa qué cambió.
+        if (edicion.MarcarRealizadaId is { } marcadaId && marcadaId != pendiente?.AccionId)
+        {
+            ModelState.AddModelError(nameof(edicion.MarcarRealizadaId), pendiente is null
+                ? "No hay una acción programada para marcar."
+                : "La acción programada cambió. Volvé a abrir la ficha.");
+            return ValidationProblem(ModelState);
         }
 
         if (datos.Email != cliente.Email && await BuscarPorEmailAsync(datos.Email, ct) is { } existente)
@@ -252,6 +268,32 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         }
 
         var ahora = DateTime.UtcNow;
+        if (edicion.MarcarRealizadaId is not null)
+        {
+            // Conserva FechaProgramada. Deja de ser la pendiente y libera la próxima.
+            pendiente!.FechaRealizada = edicion.FechaRealizada ?? hoy;
+            pendiente.AdministradorId = User.AdministradorId();
+            // Entre varias del mismo día, la última es la que se registró después.
+            pendiente.CreadoEn = ahora;
+            cambios.Add(EdicionCliente.TextoAccionRealizada(pendiente.Accion, pendiente.FechaRealizada.Value));
+            pendiente = null;
+        }
+
+        if (ultimaAccion is not null)
+        {
+            // Se hizo sin haberla programado: fila nueva, sin FechaProgramada.
+            var fecha = edicion.FechaUltimaAccion ?? hoy;
+            db.HistorialAcciones.Add(new HistorialAccion
+            {
+                ClienteId = id,
+                AccionId = ultimaAccion.Id,
+                FechaRealizada = fecha,
+                AdministradorId = User.AdministradorId(),
+                CreadoEn = ahora,
+            });
+            cambios.Add(EdicionCliente.TextoAccionRealizada(ultimaAccion, fecha));
+        }
+
         if (ProgramarAccion(cliente, pendiente, accion, edicion.FechaProgramada, ahora) is { } programada)
         {
             cambios.Add(programada);
@@ -325,6 +367,40 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         if (edicion.FechaProgramada is null)
         {
             ModelState.AddModelError(nameof(edicion.FechaProgramada), "Ingresá la fecha programada.");
+        }
+
+        return accion;
+    }
+
+    // Fechas de lo realizado (HU-09) y acción hecha sin programar, o null si no se cargó ninguna.
+    private async Task<Accion?> ValidarUltimaAccionAsync(
+        EdicionClienteSolicitud edicion, DateOnly hoy, CancellationToken ct)
+    {
+        const string futura = "La fecha en que se realizó no puede ser futura.";
+        if (edicion.MarcarRealizadaId is not null && edicion.FechaRealizada > hoy)
+        {
+            ModelState.AddModelError(nameof(edicion.FechaRealizada), futura);
+        }
+
+        if (edicion.FechaUltimaAccion > hoy)
+        {
+            ModelState.AddModelError(nameof(edicion.FechaUltimaAccion), futura);
+        }
+
+        if (edicion.UltimaAccionId is not { } accionId)
+        {
+            if (edicion.FechaUltimaAccion is not null)
+            {
+                ModelState.AddModelError(nameof(edicion.UltimaAccionId), "Elegí la acción realizada.");
+            }
+
+            return null;
+        }
+
+        var accion = await db.Acciones.SingleOrDefaultAsync(a => a.Id == accionId && a.EstaActivo, ct);
+        if (accion is null)
+        {
+            ModelState.AddModelError(nameof(edicion.UltimaAccionId), "La acción elegida no es válida.");
         }
 
         return accion;
@@ -530,7 +606,16 @@ public record EdicionClienteSolicitud(
     // La que vino en la ficha: permite saber si alguien lo modificó mientras tanto.
     DateTime Version,
     bool Forzar = false,
-    bool ConfirmarEstado = false) : IDatosClienteSolicitud;
+    bool ConfirmarEstado = false,
+
+    // Acciones realizadas (HU-09); sin fecha, la del día.
+    // MarcarRealizadaId: la acción que se veía programada, para no marcar otra por error.
+    // ProximaAccionId pasa a ser la siguiente.
+    int? MarcarRealizadaId = null,
+    DateOnly? FechaRealizada = null,
+    // Una que se hizo sin haberla programado.
+    int? UltimaAccionId = null,
+    DateOnly? FechaUltimaAccion = null) : IDatosClienteSolicitud;
 
 public record ClienteDetalleRespuesta(
     Guid Id,
@@ -549,6 +634,7 @@ public record ClienteDetalleRespuesta(
     DateOnly? FechaNacimiento,
     string? Observacion,
     string Origen,
+    AccionRespuesta? UltimaAccion,
     ProximaAccionRespuesta? ProximaAccion,
     DateTime Version);
 

@@ -3,6 +3,13 @@ export function formatearFecha(fecha: string): string {
   return fecha.split('-').reverse().join('/')
 }
 
+// "Mail Semana 1, el 20/09/2026"
+export function describirAccion(accion: { descripcion: string; fecha: string | null }): string {
+  return accion.fecha
+    ? `${accion.descripcion}, el ${formatearFecha(accion.fecha)}`
+    : accion.descripcion
+}
+
 // Para buscar sin distinguir mayúsculas ni tildes ("maria" encuentra "María").
 export function normalizarBusqueda(texto: string): string {
   return texto

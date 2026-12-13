@@ -3,6 +3,8 @@ import {
   ErrorClienteModificado,
   ErrorConfirmarEstado,
   ErrorCorreoExistente,
+  type Accion,
+  type AccionProgramada,
   type Cambio,
   type Catalogos,
   type DatosCliente,
@@ -15,6 +17,14 @@ import { CampoTelefono } from '../components/CampoTelefono'
 import { esActivo, eventoDelCambio, FALTA_PAGO } from '../lib/estados'
 import { validarTelefono } from '../lib/telefono'
 import { EMAIL_VALIDO, fechaDeHoy, fechaMaximaNacimiento } from '../lib/validaciones'
+import {
+  accionesIniciales,
+  SIN_ERRORES_DE_ACCIONES,
+  validarAcciones,
+  type DatosAcciones,
+} from './acciones'
+import { Campo, Opciones } from './Campo'
+import { SeguimientoAcciones } from './SeguimientoAcciones'
 
 // Los campos como los maneja el formulario: todo texto, vacío = sin dato.
 export interface DatosFormulario {
@@ -35,26 +45,21 @@ export interface Pago {
   fecha: string
 }
 
-// Acción de seguimiento pendiente. Vacío = sin programar.
-export interface ProximaAccion {
-  accionId: string
-  fecha: string
-}
-
-// Lo que se maneja solo al editar: pago (HU-06), estado (HU-07) y próxima acción (HU-08).
+// Lo que se maneja solo al editar: pago (HU-06), estado (HU-07) y acciones (HU-08 y HU-09).
 interface Seguimiento {
   pago: Pago
   estadoId: number
   estados: Opcion[]
   transiciones: Transicion[]
-  proxima: ProximaAccion
+  ultimaAccion: Accion | null
+  programada: AccionProgramada | null
   acciones: Opcion[]
 }
 
 export interface OpcionesGuardado {
   pago: Pago
   estadoId: number
-  proxima: ProximaAccion
+  acciones: DatosAcciones
   // Guardar aunque otra persona lo haya modificado mientras tanto.
   forzar: boolean
   // Aceptó un cambio de estado fuera del flujo.
@@ -91,9 +96,7 @@ export function FormularioCliente({
   const [datos, setDatos] = useState(inicial)
   const [pago, setPago] = useState<Pago>(seguimiento?.pago ?? { recibido: false, fecha: '' })
   const [estadoId, setEstadoId] = useState(seguimiento?.estadoId ?? 0)
-  const [proxima, setProxima] = useState<ProximaAccion>(
-    seguimiento?.proxima ?? { accionId: '', fecha: '' },
-  )
+  const [acciones, setAcciones] = useState(() => accionesIniciales(seguimiento?.programada ?? null))
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState('')
   const [existente, setExistente] = useState<{ id: string; nombre: string }>()
@@ -131,9 +134,9 @@ export function FormularioCliente({
     setExcepcion(undefined)
   }
 
-  function cambiarProxima(nueva: ProximaAccion) {
-    setProxima(nueva)
-    setErrores((e) => ({ ...e, proximaAccionId: undefined, fechaProgramada: undefined }))
+  function cambiarAcciones(nuevas: DatosAcciones) {
+    setAcciones(nuevas)
+    setErrores((e) => ({ ...e, ...SIN_ERRORES_DE_ACCIONES }))
   }
 
   function limpiarAvisos() {
@@ -175,7 +178,7 @@ export function FormularioCliente({
       nuevos.fechaPago = 'La fecha de pago no puede ser futura.'
     }
     if (faltaPago) nuevos.estadoId = FALTA_PAGO
-    if (proxima.accionId && !proxima.fecha) nuevos.fechaProgramada = 'Ingresá la fecha programada.'
+    Object.assign(nuevos, validarAcciones(acciones))
     if (Object.keys(nuevos).length > 0) {
       mostrarErrores(nuevos)
       return
@@ -203,7 +206,7 @@ export function FormularioCliente({
           fechaNacimiento: datos.fechaNacimiento || null,
           objetivoId: aNumero(datos.objetivoId),
         },
-        { pago, estadoId, proxima, forzar, confirmarEstado },
+        { pago, estadoId, acciones, forzar, confirmarEstado },
       )
     } catch (error) {
       if (error instanceof ErrorCorreoExistente) {
@@ -334,36 +337,14 @@ export function FormularioCliente({
           </select>
         </Campo>
         {seguimiento && (
-          <>
-            <Campo id="proximaAccionId" etiqueta="Próxima acción" error={errores.proximaAccionId}>
-              <select
-                id="proximaAccionId"
-                value={proxima.accionId}
-                aria-invalid={!!errores.proximaAccionId}
-                aria-describedby={errores.proximaAccionId ? 'proximaAccionId-error' : undefined}
-                onChange={(e) =>
-                  cambiarProxima({
-                    accionId: e.target.value,
-                    fecha: e.target.value ? proxima.fecha : '',
-                  })
-                }
-              >
-                <option value="">Sin programar</option>
-                <Opciones lista={seguimiento.acciones} />
-              </select>
-            </Campo>
-            <Campo id="fechaProgramada" etiqueta="Fecha programada" error={errores.fechaProgramada}>
-              <input
-                type="date"
-                id="fechaProgramada"
-                value={proxima.fecha}
-                disabled={!proxima.accionId}
-                aria-invalid={!!errores.fechaProgramada}
-                aria-describedby={errores.fechaProgramada ? 'fechaProgramada-error' : undefined}
-                onChange={(e) => cambiarProxima({ ...proxima, fecha: e.target.value })}
-              />
-            </Campo>
-          </>
+          <SeguimientoAcciones
+            ultima={seguimiento.ultimaAccion}
+            programada={seguimiento.programada}
+            catalogo={seguimiento.acciones}
+            datos={acciones}
+            errores={errores}
+            onCambiar={cambiarAcciones}
+          />
         )}
         <Campo id="observacion" etiqueta="Notas / Observaciones" error={errores.observacion} completo>
           <textarea {...campo('observacion')} rows={3} maxLength={4000} />
@@ -481,34 +462,4 @@ export function FormularioCliente({
 
 function aNumero(valor: string): number | null {
   return valor ? Number(valor) : null
-}
-
-export function Opciones({ lista }: { lista: Opcion[] }) {
-  return lista.map((o) => (
-    <option key={o.id} value={o.id}>
-      {o.descripcion}
-    </option>
-  ))
-}
-
-interface CampoProps {
-  id: string
-  etiqueta: string
-  error?: string
-  completo?: boolean
-  children: ReactNode
-}
-
-export function Campo({ id, etiqueta, error, completo, children }: CampoProps) {
-  return (
-    <div className={completo ? 'campo completo' : 'campo'}>
-      <label htmlFor={id}>{etiqueta}</label>
-      {children}
-      {error && (
-        <span id={`${id}-error`} className="campo-error">
-          {error}
-        </span>
-      )}
-    </div>
-  )
 }

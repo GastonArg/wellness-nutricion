@@ -172,8 +172,48 @@
   white-space: pre-line;
 }
 
-.ficha .completo {
+.ficha .completo,
+.seguimiento-titulo,
+.realizada {
   grid-column: 1 / -1;
+}
+
+/* ── Seguimiento de acciones ── */
+.seguimiento-titulo {
+  padding-top: 16px;
+  border-top: 1px solid var(--p-linea);
+}
+
+.seguimiento-titulo h3 {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--p-salvia-oscuro);
+}
+
+.realizada {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--p-linea);
+  border-radius: 8px;
+  font-size: 0.875rem;
+}
+
+.realizada.marcada {
+  border-color: #c9ddc9;
+  background: #e9f2e9;
+}
+
+.realizada p {
+  flex: 1 1 260px;
+  align-self: center;
+}
+
+.realizada.marcada p {
+  flex-basis: 100%;
 }
 
 /* ── Flujo de estados ── */

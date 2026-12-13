@@ -82,12 +82,21 @@ export type EdicionCliente = DatosCliente & {
   pagoRecibido: boolean
   fechaPago: string | null
   estadoId: number
+  // La que queda pendiente después de guardar.
   proximaAccionId: number | null
   fechaProgramada: string | null
+  // La que estaba programada, si se hizo. Sin fecha, la del día.
+  marcarRealizadaId: number | null
+  fechaRealizada: string | null
+  // Una que se hizo sin programarla.
+  ultimaAccionId: number | null
+  fechaUltimaAccion: string | null
   version: string
   forzar: boolean
   confirmarEstado: boolean
 }
+
+export type AccionProgramada = Opcion & { fecha: string | null }
 
 export interface ClienteDetalle {
   id: string
@@ -106,7 +115,8 @@ export interface ClienteDetalle {
   fechaNacimiento: string | null
   observacion: string | null
   origen: 'test_efca' | 'manual'
-  proximaAccion: (Opcion & { fecha: string | null }) | null
+  ultimaAccion: Accion | null
+  proximaAccion: AccionProgramada | null
   version: string
 }
 
