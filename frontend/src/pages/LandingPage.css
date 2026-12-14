@@ -1,6 +1,5 @@
-/* Diseño del prototipo v3. Terracota más oscuro en textos chicos, para que contraste. */
+/* Diseño del prototipo v3. */
 .landing {
-  --terracota-texto: #a4502a;
   --lado: clamp(20px, 5.5vw, 80px);
   overflow-wrap: break-word;
 }
@@ -530,155 +529,6 @@
   color: var(--terracota-texto);
 }
 
-/* ── Planes ── */
-.planes {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
-}
-
-.plan {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  padding: 40px 28px 32px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--warm-white);
-  box-shadow: 0 8px 30px rgba(44, 44, 42, 0.05);
-}
-
-.plan-insignia {
-  position: absolute;
-  top: -14px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 5px 18px;
-  border-radius: 20px;
-  background: var(--terracota-texto);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.landing .plan h3 {
-  font-size: 1.8rem;
-  color: var(--sage-dark);
-}
-
-.plan-subtitulo {
-  color: var(--mid-gray);
-}
-
-.plan-precio {
-  margin-top: 20px;
-  font-family: var(--font-serif);
-  font-size: 2.6rem;
-  font-weight: 300;
-}
-
-.plan-precio small {
-  font-family: var(--font-sans);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
-.plan-leyenda {
-  padding-bottom: 24px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.85rem;
-  color: var(--mid-gray);
-}
-
-.planes-aviso {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 20px;
-  min-height: 260px;
-  text-align: center;
-  color: var(--mid-gray);
-}
-
-@media (scripting: none) {
-  .planes-cargando {
-    display: none;
-  }
-}
-
-.plan ul {
-  display: grid;
-  gap: 12px;
-  margin: 24px 0 32px;
-}
-
-.plan ul li {
-  position: relative;
-  padding-left: 24px;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  color: var(--mid-gray);
-}
-
-.plan ul li::before {
-  content: '✓';
-  position: absolute;
-  left: 0;
-  font-weight: 500;
-  color: var(--sage-dark);
-}
-
-.plan-boton {
-  margin-top: auto;
-  padding: 14px;
-  border: 1.5px solid var(--sage-dark);
-  border-radius: 2px;
-  font-size: 0.82rem;
-  font-weight: 500;
-  letter-spacing: 1px;
-  text-align: center;
-  text-transform: uppercase;
-  text-decoration: none;
-  color: var(--sage-dark);
-  transition: background 0.25s;
-}
-
-.plan-boton:hover {
-  background: var(--sage-dark);
-  color: #fff;
-}
-
-.plan.destacado {
-  background: var(--sage-dark);
-}
-
-.landing .plan.destacado :is(h3, .plan-precio) {
-  color: var(--gold-light);
-}
-
-.plan.destacado :is(.plan-subtitulo, .plan-leyenda, ul li),
-.plan.destacado ul li::before {
-  color: rgba(255, 255, 255, 0.88);
-}
-
-.plan.destacado .plan-leyenda {
-  border-color: rgba(255, 255, 255, 0.2);
-}
-
-.plan.destacado .plan-boton {
-  border-color: var(--gold);
-  background: var(--gold);
-  color: var(--charcoal);
-}
-
-.plan.destacado .plan-boton:hover {
-  background: var(--gold-light);
-}
-
 /* ── Preguntas ── */
 .preguntas {
   max-width: 720px;
@@ -777,7 +627,6 @@
 
   .portada,
   .quienes,
-  .planes,
   .recorrido,
   .equipo,
   .materiales {
@@ -788,8 +637,7 @@
     min-height: 0;
   }
 
-  .quienes,
-  .planes {
+  .quienes {
     gap: 36px;
   }
 

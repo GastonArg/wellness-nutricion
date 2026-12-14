@@ -8,6 +8,9 @@ import { PendientePage } from './pages/PendientePage'
 const ClientesPage = lazy(() =>
   import('./portal/ClientesPage').then((m) => ({ default: m.ClientesPage })),
 )
+const ElegirPlanPage = lazy(() =>
+  import('./pages/ElegirPlanPage').then((m) => ({ default: m.ElegirPlanPage })),
+)
 const IngresoPage = lazy(() =>
   import('./portal/IngresoPage').then((m) => ({ default: m.IngresoPage })),
 )
@@ -66,8 +69,9 @@ function App() {
         <Route element={<SitioPublico />}>
           <Route path="/test" element={<TestEfcaPage />} />
           <Route path="/resultado/:token" element={<ResultadoPage />} />
+          <Route path="/elegir-plan/:token" element={<ElegirPlanPage />} />
           <Route
-            path="/elegir-plan/:token?"
+            path="/elegir-plan"
             element={
               <PendientePage
                 titulo="Elección de plan"

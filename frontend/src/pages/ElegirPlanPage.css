@@ -1,0 +1,52 @@
+.elegir-plan {
+  padding: 56px clamp(20px, 5.5vw, 80px) 0;
+}
+
+.elegir-titulo {
+  max-width: 700px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.elegir-titulo h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.5vw, 3.2rem);
+  font-weight: 300;
+  line-height: 1.12;
+}
+
+.elegir-titulo em {
+  color: var(--sage-dark);
+}
+
+.elegir-titulo p {
+  margin-top: 14px;
+  line-height: 1.6;
+  color: var(--mid-gray);
+}
+
+/* Queda a la vista al elegir: en el celular las tarjetas ocupan varias pantallas. */
+.elegir-barra {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 32px;
+  margin: 40px calc(-1 * clamp(20px, 5.5vw, 80px)) 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--warm-white);
+  box-shadow: 0 -8px 24px rgba(44, 44, 42, 0.08);
+}
+
+.elegir-barra .elegir-error {
+  width: 100%;
+  text-align: center;
+  color: var(--terracota-texto);
+}
+
+.pagina-mensaje h1:focus {
+  outline: none;
+}

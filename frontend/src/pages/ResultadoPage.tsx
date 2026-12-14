@@ -148,7 +148,7 @@ export function ResultadoPage() {
                 <div className="paso-titulo">Elegí tu plan y confirmá el pago</div>
                 <div className="paso-texto">
                   El test es gratuito. Para recibir el programa de 4 semanas, elegí el plan que mejor te
-                  acompaña y completá el pago. Tenés 3 opciones: Esencial, Completo o Premium.
+                  acompaña y completá el pago.
                 </div>
               </div>
             </li>

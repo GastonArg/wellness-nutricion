@@ -6,6 +6,8 @@
   --sage-light: #a8baa0;
   --sage-dark: #4a6142;
   --terracotta: #c4714a;
+  /* Más oscuro, para que los textos chicos contrasten. */
+  --terracota-texto: #a4502a;
   --charcoal: #2c2c2a;
   --mid-gray: #6b6b67;
   --gold: #c9a84c;
@@ -176,7 +178,7 @@ a {
 
 .campo-error {
   font-size: 0.78rem;
-  color: #a4502a;
+  color: var(--terracota-texto);
 }
 
 /* ── Mensajes de estado de una página completa ── */
