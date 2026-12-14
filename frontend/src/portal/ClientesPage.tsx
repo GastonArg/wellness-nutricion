@@ -45,6 +45,12 @@ export function ClientesPage() {
     setIntento((n) => n + 1)
   }
 
+  // Se recarga la grilla porque pudo ser un cliente recién restaurado.
+  function verExistente(id: string) {
+    abrirFicha(id, 'ver')
+    recargar()
+  }
+
   useEffect(() => {
     let vigente = true
     obtenerPanel()
@@ -142,7 +148,7 @@ export function ClientesPage() {
           }}
           onVerExistente={(id) => {
             setDandoAlta(false)
-            abrirFicha(id, 'ver')
+            verExistente(id)
           }}
         />
       )}
@@ -155,10 +161,15 @@ export function ClientesPage() {
           catalogos={catalogos}
           onCerrar={() => setFicha(undefined)}
           onSesionVencida={alVencer}
-          onVerExistente={(id) => abrirFicha(id, 'ver')}
+          onVerExistente={verExistente}
           onGuardado={(nombre) => {
             setFicha(undefined)
             setAviso(`Guardaste los datos de ${nombre}.`)
+            recargar()
+          }}
+          onEliminado={(nombre) => {
+            setFicha(undefined)
+            setAviso(`Eliminaste a ${nombre}.`)
             recargar()
           }}
         />

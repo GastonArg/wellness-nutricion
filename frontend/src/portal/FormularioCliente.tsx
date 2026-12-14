@@ -1,12 +1,15 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import {
+  ErrorClienteInexistente,
   ErrorClienteModificado,
   ErrorConfirmarEstado,
   ErrorCorreoExistente,
+  restaurarCliente,
   type Accion,
   type AccionProgramada,
   type Cambio,
   type Catalogos,
+  type ClienteExistente,
   type DatosCliente,
   type Opcion,
   type Transicion,
@@ -76,6 +79,8 @@ interface Props {
   onCancelar: () => void
   onVerExistente: (id: string) => void
   onRecargar?: () => void
+  // Solo al editar (HU-11).
+  onEliminar?: () => void
   onSesionVencida: () => void
 }
 
@@ -91,6 +96,7 @@ export function FormularioCliente({
   onCancelar,
   onVerExistente,
   onRecargar,
+  onEliminar,
   onSesionVencida,
 }: Props) {
   const [datos, setDatos] = useState(inicial)
@@ -99,7 +105,7 @@ export function FormularioCliente({
   const [acciones, setAcciones] = useState(() => accionesIniciales(seguimiento?.programada ?? null))
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState('')
-  const [existente, setExistente] = useState<{ id: string; nombre: string }>()
+  const [existente, setExistente] = useState<ClienteExistente>()
   const [cambiosAjenos, setCambiosAjenos] = useState<Cambio[]>()
   const [confirmarSinPago, setConfirmarSinPago] = useState(false)
   const [excepcion, setExcepcion] = useState<{ mensaje: string; forzar: boolean }>()
@@ -219,12 +225,26 @@ export function FormularioCliente({
         mostrarErrores(
           Object.fromEntries(Object.entries(error.errores).map(([campo, [texto]]) => [campo, texto])),
         )
+      } else if (error instanceof ErrorClienteInexistente) {
+        setMensaje('No se guardó: otra persona eliminó a este cliente.')
       } else if (error instanceof ErrorSinSesion) {
         onSesionVencida()
       } else {
         setMensaje('No pudimos guardar. Revisá tu conexión y probá de nuevo: tus datos siguen acá.')
       }
     } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function restaurar(id: string) {
+    setGuardando(true)
+    try {
+      await restaurarCliente(id)
+      onVerExistente(id)
+    } catch (error) {
+      if (error instanceof ErrorSinSesion) onSesionVencida()
+      else setMensaje('No pudimos restaurarlo. Revisá tu conexión y probá de nuevo.')
       setGuardando(false)
     }
   }
@@ -355,14 +375,20 @@ export function FormularioCliente({
         {existente && (
           <div className="dialogo-mensaje" role="alert">
             <p>
-              Ese correo ya pertenece a <strong>{existente.nombre}</strong>.
+              {existente.eliminado
+                ? 'Ese correo es de un cliente eliminado: '
+                : 'Ese correo ya pertenece a '}
+              <strong>{existente.nombre}</strong>.
             </p>
             <button
               type="button"
               className="boton-portal secundario"
-              onClick={() => onVerExistente(existente.id)}
+              disabled={guardando}
+              onClick={() =>
+                existente.eliminado ? void restaurar(existente.id) : onVerExistente(existente.id)
+              }
             >
-              Ver cliente existente
+              {existente.eliminado ? 'Restaurar y ver' : 'Ver cliente existente'}
             </button>
           </div>
         )}
@@ -443,6 +469,16 @@ export function FormularioCliente({
           </p>
         )}
         <div className="dialogo-botones">
+          {onEliminar && (
+            <button
+              type="button"
+              className="boton-eliminar"
+              onClick={onEliminar}
+              disabled={guardando}
+            >
+              Eliminar
+            </button>
+          )}
           <button
             type="button"
             className="boton-portal secundario"

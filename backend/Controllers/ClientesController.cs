@@ -20,6 +20,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     {
         var filas = await db.Clientes
             .AsNoTracking()
+            .Where(c => c.EliminadoEn == null)
             .OrderByDescending(c => c.FechaInscripcion)
             .ThenByDescending(c => c.CreadoEn)
             .Select(c => new
@@ -85,7 +86,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             .Include(x => x.Fenotipo)
             .Include(x => x.Plan)
             .Include(x => x.Objetivo)
-            .SingleOrDefaultAsync(x => x.Id == id, ct);
+            .SingleOrDefaultAsync(x => x.Id == id && x.EliminadoEn == null, ct);
         var pendiente = await db.HistorialAcciones.AsNoTracking()
             .Where(h => h.ClienteId == id && h.FechaRealizada == null)
             .Select(h => new ProximaAccionRespuesta(h.AccionId, h.Accion.Descripcion, h.FechaProgramada))
@@ -116,7 +117,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     [HttpGet("{id:guid}/historial")]
     public async Task<ActionResult<HistorialRespuesta>> GetHistorial(Guid id, CancellationToken ct)
     {
-        if (!await db.Clientes.AnyAsync(c => c.Id == id, ct))
+        if (!await db.Clientes.AnyAsync(c => c.Id == id && c.EliminadoEn == null, ct))
         {
             return NotFound();
         }
@@ -210,7 +211,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             .Include(c => c.Fenotipo)
             .Include(c => c.Plan)
             .Include(c => c.Objetivo)
-            .SingleOrDefaultAsync(c => c.Id == id, ct);
+            .SingleOrDefaultAsync(c => c.Id == id && c.EliminadoEn == null, ct);
         if (cliente is null)
         {
             return NotFound();
@@ -372,6 +373,49 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         }
 
         return NoContent();
+    }
+
+    // DELETE: api/clientes/{id}
+    // Baja lógica (HU-11): deja de verse en el Portal y se conserva todo.
+    [HttpDelete("{id:guid}")]
+    public Task<IActionResult> Eliminar(Guid id, CancellationToken ct) => CambiarBajaAsync(id, true, ct);
+
+    // POST: api/clientes/{id}/restaurar
+    // Deshace la baja; si no estaba eliminado, no cambia nada.
+    [HttpPost("{id:guid}/restaurar")]
+    public Task<IActionResult> Restaurar(Guid id, CancellationToken ct) => CambiarBajaAsync(id, false, ct);
+
+    private async Task<IActionResult> CambiarBajaAsync(Guid id, bool eliminar, CancellationToken ct)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            var cliente = await db.Clientes.SingleOrDefaultAsync(c => c.Id == id, ct);
+            if (cliente is null || (eliminar && cliente.EliminadoEn is not null))
+            {
+                return NotFound();
+            }
+
+            if (!eliminar && cliente.EliminadoEn is null)
+            {
+                return NoContent();
+            }
+
+            var ahora = DateTime.UtcNow;
+            cliente.EliminadoEn = eliminar ? ahora : null;
+            cliente.ActualizadoEn = ahora;
+            Auditar(cliente, eliminar ? "Persona eliminada" : "Persona restaurada", ahora);
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return NoContent();
+            }
+            catch (DbUpdateConcurrencyException) when (intento < 3)
+            {
+                // Alguien lo modificó justo ahora: se aplica sobre los datos nuevos.
+                db.ChangeTracker.Clear();
+            }
+        }
     }
 
     // La acción elegida, o null si no hay (o si no es válida: el error queda en ModelState).
@@ -561,7 +605,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
     private Task<ClienteExistenteRespuesta?> BuscarPorEmailAsync(string email, CancellationToken ct) =>
         db.Clientes.AsNoTracking()
             .Where(c => c.Email == email)
-            .Select(c => new ClienteExistenteRespuesta(c.Id, c.Nombre))
+            .Select(c => new ClienteExistenteRespuesta(c.Id, c.Nombre, c.EliminadoEn != null))
             .SingleOrDefaultAsync(ct);
 }
 
@@ -691,8 +735,8 @@ public record CambioRespuesta(string? Autor, string Descripcion);
 
 public record ClienteCreadoRespuesta(Guid Id);
 
-// Ya hay un cliente con ese correo: la pantalla ofrece abrirlo.
-public record ClienteExistenteRespuesta(Guid Id, string Nombre);
+// Ya hay un cliente con ese correo: la pantalla ofrece abrirlo, o restaurarlo si fue eliminado.
+public record ClienteExistenteRespuesta(Guid Id, string Nombre, bool Eliminado);
 
 public record PanelClientesRespuesta(
     IndicadoresRespuesta Indicadores,

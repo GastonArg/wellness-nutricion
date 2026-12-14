@@ -129,6 +129,15 @@
   background: #e7ede7;
 }
 
+.boton-portal.peligro {
+  border-color: #a8455a;
+  background: #a8455a;
+}
+
+.boton-portal.peligro:hover:not(:disabled) {
+  background: #7c2c3e;
+}
+
 /* ── Barra superior ── */
 .portal-barra {
   position: sticky;

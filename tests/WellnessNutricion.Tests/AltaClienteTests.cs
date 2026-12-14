@@ -112,7 +112,7 @@ public sealed class AltaClienteTests : IDisposable
 
         Assert.Equal(HttpStatusCode.Conflict, respuesta.StatusCode);
         var existente = await respuesta.Content.ReadFromJsonAsync<ClienteExistenteRespuesta>();
-        Assert.Equal(new ClienteExistenteRespuesta(Assert.Single(Clientes()).Id, "Ana Walter"), existente);
+        Assert.Equal(new ClienteExistenteRespuesta(Assert.Single(Clientes()).Id, "Ana Walter", false), existente);
     }
 
     [Theory]

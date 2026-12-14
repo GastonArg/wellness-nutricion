@@ -55,6 +55,12 @@ public class RegistroTestEfca
         {
             // Correo existente: se vincula y se actualizan sus datos. Un opcional vacío
             // no borra lo guardado. No cambian estado, plan, pago, observaciones ni origen.
+            if (cliente.EliminadoEn is not null)
+            {
+                auditoria.Add("Persona restaurada: volvió a completar el test EFCA");
+                cliente.EliminadoEn = null;
+            }
+
             auditoria.Add("Completó nuevamente el test EFCA");
 
             if (cliente.Nombre != datos.Nombre)

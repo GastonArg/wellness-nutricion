@@ -146,10 +146,16 @@ export interface Actividad extends Cambio {
 }
 
 // Ya hay un cliente con ese correo.
-export class ErrorCorreoExistente extends Error {
-  readonly cliente: { id: string; nombre: string }
+export interface ClienteExistente {
+  id: string
+  nombre: string
+  eliminado: boolean
+}
 
-  constructor(cliente: { id: string; nombre: string }) {
+export class ErrorCorreoExistente extends Error {
+  readonly cliente: ClienteExistente
+
+  constructor(cliente: ClienteExistente) {
     super('Ya existe un cliente con ese correo.')
     this.cliente = cliente
   }
@@ -188,6 +194,15 @@ export async function crearCliente(alta: AltaCliente): Promise<void> {
 
 export async function editarCliente(id: string, edicion: EdicionCliente): Promise<void> {
   await verificar(await enviar(`/api/clientes/${id}`, 'PUT', edicion))
+}
+
+// Baja lógica: deja de verse, pero se conservan sus datos y su historial.
+export async function eliminarCliente(id: string): Promise<void> {
+  await verificar(await fetch(`/api/clientes/${id}`, { method: 'DELETE' }))
+}
+
+export async function restaurarCliente(id: string): Promise<void> {
+  await verificar(await fetch(`/api/clientes/${id}/restaurar`, { method: 'POST' }))
 }
 
 function enviar(ruta: string, method: string, cuerpo: unknown): Promise<Response> {

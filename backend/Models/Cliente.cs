@@ -58,6 +58,10 @@ public class Cliente
 
     public DateTime? ActualizadoEn { get; set; }
 
+    // Baja lógica (HU-11): con valor, no se ve en el Portal, pero se conservan sus datos, el
+    // consentimiento y la auditoría. Su correo sigue ocupado: si vuelve, se la restaura.
+    public DateTime? EliminadoEn { get; set; }
+
     public Objetivo? Objetivo { get; set; }
 
     public Fenotipo? Fenotipo { get; set; }

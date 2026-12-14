@@ -12,6 +12,7 @@ import { describirAccion, formatearFecha } from '../lib/formato'
 import { enlaceWhatsApp, formatearTelefono, separarTelefono } from '../lib/telefono'
 import { aSolicitud } from './acciones'
 import { DialogoPortal } from './DialogoPortal'
+import { EliminarClienteDialogo } from './EliminarClienteDialogo'
 import { FormularioCliente } from './FormularioCliente'
 import { HistorialCliente } from './HistorialCliente'
 
@@ -30,6 +31,7 @@ interface Props {
   catalogos: Catalogos
   onCerrar: () => void
   onGuardado: (nombre: string) => void
+  onEliminado: (nombre: string) => void
   onVerExistente: (id: string) => void
   onSesionVencida: () => void
 }
@@ -41,11 +43,13 @@ export function FichaClienteDialogo({
   catalogos,
   onCerrar,
   onGuardado,
+  onEliminado,
   onVerExistente,
   onSesionVencida,
 }: Props) {
   const [modo, setModo] = useState(modoInicial)
   const [solapa, setSolapa] = useState<Solapa>('principal')
+  const [eliminando, setEliminando] = useState(false)
   const [cliente, setCliente] = useState<ClienteDetalle>()
   const [error, setError] = useState<'red' | 'inexistente'>()
   const [intento, setIntento] = useState(0)
@@ -156,6 +160,7 @@ export function FichaClienteDialogo({
               onCancelar={onCerrar}
               onVerExistente={onVerExistente}
               onRecargar={recargar}
+              onEliminar={() => setEliminando(true)}
               onSesionVencida={onSesionVencida}
               seguimiento={{
                 pago: { recibido: cliente.pagoRecibido, fecha: cliente.fechaPago ?? '' },
@@ -208,6 +213,16 @@ export function FichaClienteDialogo({
             )}
           </div>
         </div>
+      )}
+
+      {cliente && eliminando && (
+        <EliminarClienteDialogo
+          id={id}
+          nombre={cliente.nombre}
+          onCancelar={() => setEliminando(false)}
+          onEliminado={() => onEliminado(cliente.nombre)}
+          onSesionVencida={onSesionVencida}
+        />
       )}
     </DialogoPortal>
   )

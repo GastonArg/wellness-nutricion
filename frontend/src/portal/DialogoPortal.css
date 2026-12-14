@@ -116,6 +116,17 @@
   gap: 10px;
 }
 
+.boton-eliminar {
+  min-height: 42px;
+  margin-right: auto;
+  border: none;
+  background: none;
+  color: #a8455a;
+  font-size: 0.875rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .dialogo-cargando {
   padding: 32px 24px;
   color: var(--p-tinta-suave);

@@ -137,7 +137,8 @@ public class TestEfcaController : ControllerBase
 
         var testId = await _db.TestsEfca
             .AsNoTracking()
-            .Where(t => t.Cliente.TokenAcceso == token && t.Cliente.TokenVenceEn > ahora)
+            .Where(t => t.Cliente.TokenAcceso == token && t.Cliente.TokenVenceEn > ahora
+                && t.Cliente.EliminadoEn == null)
             .OrderByDescending(t => t.RealizadoEn)
             .Select(t => (Guid?)t.Id)
             .FirstOrDefaultAsync(ct);

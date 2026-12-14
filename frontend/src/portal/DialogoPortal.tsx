@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import './DialogoPortal.css'
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
 
 // <dialog> modal: el navegador retiene el foco adentro y avisa con Escape.
 export function DialogoPortal({ titulo, onCerrar, children }: Props) {
+  const idTitulo = useId()
   const dialogo = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -23,14 +24,14 @@ export function DialogoPortal({ titulo, onCerrar, children }: Props) {
     <dialog
       ref={dialogo}
       className="dialogo"
-      aria-labelledby="dialogo-titulo"
+      aria-labelledby={idTitulo}
       onCancel={(e) => {
         e.preventDefault()
         onCerrar()
       }}
     >
       <div className="dialogo-marco">
-        <h2 id="dialogo-titulo">{titulo}</h2>
+        <h2 id={idTitulo}>{titulo}</h2>
         {children}
       </div>
     </dialog>
