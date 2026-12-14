@@ -1,0 +1,31 @@
+.etiqueta-nuevo {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--p-salvia-oscuro);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.celda-cliente .etiqueta-nuevo {
+  margin-top: 6px;
+}
+
+.aviso-nuevo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--p-linea);
+}
+
+.aviso-nuevo p {
+  width: 100%;
+  color: #8a3245;
+  font-size: 0.875rem;
+}

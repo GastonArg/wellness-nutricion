@@ -1,0 +1,128 @@
+.elegir-plan {
+  padding: 56px clamp(20px, 5.5vw, 80px) 0;
+}
+
+.elegir-titulo {
+  max-width: 700px;
+  margin: 0 auto 48px;
+  text-align: center;
+}
+
+.elegir-titulo h1 {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.5vw, 3.2rem);
+  font-weight: 300;
+  line-height: 1.12;
+}
+
+.elegir-titulo em {
+  color: var(--sage-dark);
+}
+
+.elegir-titulo p {
+  margin-top: 14px;
+  line-height: 1.6;
+  color: var(--mid-gray);
+}
+
+/* Queda a la vista al elegir: en el celular las tarjetas ocupan varias pantallas. */
+.elegir-barra {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 32px;
+  margin: 40px calc(-1 * clamp(20px, 5.5vw, 80px)) 0;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--warm-white);
+  box-shadow: 0 -8px 24px rgba(44, 44, 42, 0.08);
+}
+
+.elegir-barra .elegir-error {
+  width: 100%;
+  text-align: center;
+  color: var(--terracota-texto);
+}
+
+.elegir-titulo .elegir-error {
+  color: var(--terracota-texto);
+}
+
+/* ── Sin test: datos de contacto (HU-19) ── */
+.elegir-plan:not(:has(.elegir-barra)) {
+  padding-bottom: 64px;
+}
+
+.elegir-datos {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 48px 20px 64px;
+}
+
+.elegir-datos .elegir-titulo {
+  margin-bottom: 32px;
+}
+
+.elegir-otros {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 8px 0;
+  font-size: 0.9rem;
+  text-underline-offset: 4px;
+  color: var(--sage-dark);
+}
+
+.elegir-datos form {
+  padding: 32px clamp(18px, 5vw, 36px);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.elegir-datos h2,
+.elegir-invitacion h2 {
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.elegir-datos form > p {
+  margin-top: 6px;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--mid-gray);
+}
+
+.elegir-datos form > .elegir-error {
+  margin-top: 20px;
+  color: var(--terracota-texto);
+}
+
+.elegir-campos {
+  display: grid;
+  gap: 18px;
+  margin: 24px 0 0;
+}
+
+.elegir-datos .boton-principal {
+  width: 100%;
+  margin: 24px 0 8px;
+}
+
+.elegir-datos form > .elegir-nota {
+  font-size: 0.8rem;
+}
+
+.elegir-invitacion {
+  margin-bottom: 32px;
+  padding: 28px 20px;
+  border-radius: 4px;
+  background: var(--cream);
+}
+
+.elegir-invitacion p {
+  margin: 8px 0 20px;
+}

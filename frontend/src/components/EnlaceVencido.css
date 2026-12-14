@@ -1,0 +1,7 @@
+.enlace-vencido {
+  display: grid;
+  gap: 20px;
+  max-width: 400px;
+  margin: 0 auto 32px;
+  text-align: left;
+}

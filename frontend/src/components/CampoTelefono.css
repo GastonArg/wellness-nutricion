@@ -1,0 +1,35 @@
+.campo-telefono {
+  border: none;
+}
+
+.campo-telefono legend {
+  margin-bottom: 6px;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--sage-dark);
+}
+
+.telefono-partes {
+  display: grid;
+  grid-template-columns: auto max-content minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+}
+
+.telefono-prefijo {
+  padding: 12px 0;
+  border: 1.5px solid transparent;
+  font-size: 0.9rem;
+  color: var(--mid-gray);
+}
+
+.campo-telefono .telefono-partes label {
+  display: block;
+  margin-bottom: 4px;
+  white-space: nowrap;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--mid-gray);
+}
