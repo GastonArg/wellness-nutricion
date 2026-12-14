@@ -70,7 +70,13 @@ public class TestEfcaController : ControllerBase
         var yaGuardado = await ResultadoPorIdEnvioAsync(envio.IdEnvio, ct);
         if (yaGuardado is not null)
         {
-            return yaGuardado;
+            // Si después hubo otro test con el mismo correo, el enlace actual ya no es de este envío.
+            var superado = await _db.TestsEfca.AnyAsync(
+                t => t.Id == envio.IdEnvio
+                    && _db.TestsEfca.Any(o => o.ClienteId == t.ClienteId && o.RealizadoEn > t.RealizadoEn), ct);
+            return superado
+                ? Conflict(new { mensaje = "Hay un test más nuevo con este correo." })
+                : yaGuardado;
         }
 
         var preguntas = await _db.Preguntas

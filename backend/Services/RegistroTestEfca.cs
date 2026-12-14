@@ -103,7 +103,9 @@ public class RegistroTestEfca
             cliente.FenotipoId = calculo.FenotipoPredominanteId;
         }
 
-        _opcionesToken.AsegurarVigente(cliente, ahora);
+        // Siempre uno nuevo: si otra persona hizo antes un test con este correo, su enlace
+        // deja de servir y no puede ver este resultado.
+        _opcionesToken.Renovar(cliente, ahora);
 
         var test = new TestEfca
         {
@@ -172,12 +174,19 @@ public class OpcionesTokenAcceso
     // Plazo del enlace de elección de plan (spec 01, nota 9: se sugieren 7 días).
     public int DiasVigencia { get; set; } = 7;
 
-    // Genera un token nuevo si no hay o venció; si está vigente, extiende su vencimiento.
+    // Reemplaza el enlace: el anterior deja de funcionar.
+    public void Renovar(Cliente cliente, DateTime ahora)
+    {
+        cliente.TokenAcceso = NuevoToken();
+        cliente.TokenVenceEn = ahora.AddDays(DiasVigencia);
+    }
+
+    // Extiende el enlace vigente; si no hay o venció, genera uno nuevo.
     public void AsegurarVigente(Cliente cliente, DateTime ahora)
     {
         if (cliente.TokenAcceso is null || cliente.TokenVenceEn is null || cliente.TokenVenceEn <= ahora)
         {
-            cliente.TokenAcceso = NuevoToken();
+            Renovar(cliente, ahora);
         }
 
         cliente.TokenVenceEn = ahora.AddDays(DiasVigencia);
