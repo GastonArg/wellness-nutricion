@@ -25,6 +25,7 @@ export interface ClienteFila {
   estadoVisible: EstadoVisible
   ultimaAccion: Accion | null
   proximaAccion: Accion | null
+  nuevoDesdeWeb: boolean
 }
 
 export interface Opcion {
@@ -118,6 +119,7 @@ export interface ClienteDetalle {
   ultimaAccion: Accion | null
   proximaAccion: AccionProgramada | null
   version: string
+  nuevoDesdeWeb: boolean // llegó por la web y el equipo todavía no la revisó
 }
 
 // Autor nulo: no lo hizo una administradora (por ejemplo, la persona repitió el test).
@@ -194,6 +196,11 @@ export async function crearCliente(alta: AltaCliente): Promise<void> {
 
 export async function editarCliente(id: string, edicion: EdicionCliente): Promise<void> {
   await verificar(await enviar(`/api/clientes/${id}`, 'PUT', edicion))
+}
+
+// Quita la etiqueta "Nuevo desde la web" sin editar (HU-22).
+export async function revisarCliente(id: string): Promise<void> {
+  await verificar(await fetch(`/api/clientes/${id}/revisado`, { method: 'POST' }))
 }
 
 // Baja lógica: deja de verse, pero se conservan sus datos y su historial.

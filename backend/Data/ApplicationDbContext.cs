@@ -64,6 +64,8 @@ public class ApplicationDbContext : DbContext
 
         // Si alguien lo guardó después de leerlo, la escritura falla en lugar de pisarlo.
         cliente.Property(c => c.ActualizadoEn).IsConcurrencyToken();
+        // Dos revisiones a la vez no se auditan dos veces.
+        cliente.Property(c => c.RevisadoEn).IsConcurrencyToken();
 
         cliente.Property(c => c.EstadoId).HasDefaultValue(EstadoCliente.InscriptoId);
         cliente.Property(c => c.Origen).HasDefaultValue(OrigenCliente.Manual);

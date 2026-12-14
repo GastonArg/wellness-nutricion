@@ -151,6 +151,7 @@ public sealed class AccionRealizadaTests : IDisposable
             _semana2 = db.Acciones.Single(a => a.Descripcion == "Mail Semana 2").Id;
             db.Clientes.Add(new Cliente
             {
+                RevisadoEn = DateTime.UtcNow,
                 Id = _id, Nombre = "Ana Walter", Email = "ana@ejemplo.com", Telefono = "+5493428999567",
                 EstadoId = EstadoCliente.InscriptoId,
             });

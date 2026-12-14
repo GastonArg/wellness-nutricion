@@ -62,6 +62,10 @@ public class Cliente
     // consentimiento y la auditoría. Su correo sigue ocupado: si vuelve, se la restaura.
     public DateTime? EliminadoEn { get; set; }
 
+    // Cuándo la revisó el equipo (HU-22). Nulo = "Nuevo desde la web": llegó por el test o
+    // eligiendo un plan. Las altas del Portal nacen revisadas. Repetir el test no lo borra.
+    public DateTime? RevisadoEn { get; set; }
+
     public Objetivo? Objetivo { get; set; }
 
     public Fenotipo? Fenotipo { get; set; }

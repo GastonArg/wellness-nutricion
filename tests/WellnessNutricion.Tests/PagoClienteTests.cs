@@ -100,6 +100,7 @@ public sealed class PagoClienteTests : IDisposable
         {
             db.Clientes.Add(new Cliente
             {
+                RevisadoEn = DateTime.UtcNow,
                 Id = _id, Nombre = "Ana Walter", Email = "ana@ejemplo.com", Telefono = "+5493428999567",
                 EstadoId = estadoId, PagoRecibido = pago is not null, FechaPago = pago,
             });

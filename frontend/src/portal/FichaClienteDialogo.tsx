@@ -15,6 +15,7 @@ import { DialogoPortal } from './DialogoPortal'
 import { EliminarClienteDialogo } from './EliminarClienteDialogo'
 import { FormularioCliente } from './FormularioCliente'
 import { HistorialCliente } from './HistorialCliente'
+import { AvisoNuevo } from './NuevoDesdeWeb'
 
 export type ModoFicha = 'ver' | 'editar'
 
@@ -32,6 +33,7 @@ interface Props {
   onCerrar: () => void
   onGuardado: (nombre: string) => void
   onEliminado: (nombre: string) => void
+  onRevisado: () => void
   onVerExistente: (id: string) => void
   onSesionVencida: () => void
 }
@@ -44,6 +46,7 @@ export function FichaClienteDialogo({
   onCerrar,
   onGuardado,
   onEliminado,
+  onRevisado,
   onVerExistente,
   onSesionVencida,
 }: Props) {
@@ -136,6 +139,17 @@ export function FichaClienteDialogo({
           {modo === 'ver' && (
             <>
               <div className="dialogo-cuerpo">
+                {cliente.nuevoDesdeWeb && (
+                  <AvisoNuevo
+                    id={id}
+                    onSesionVencida={onSesionVencida}
+                    onRevisado={() => {
+                      // La ficha sigue abierta; la grilla se actualiza detrás.
+                      setCliente({ ...cliente, nuevoDesdeWeb: false })
+                      onRevisado()
+                    }}
+                  />
+                )}
                 <Detalle cliente={cliente} />
               </div>
               <div className="dialogo-pie dialogo-botones">

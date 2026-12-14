@@ -160,6 +160,7 @@ public sealed class EstadoClienteTests : IDisposable
         {
             db.Clientes.Add(new Cliente
             {
+                RevisadoEn = DateTime.UtcNow,
                 Id = _id, Nombre = "Ana Walter", Email = "ana@ejemplo.com", Telefono = "+5493428999567",
                 EstadoId = estadoId, PagoRecibido = pago, FechaPago = pago ? new DateOnly(2026, 9, 15) : null,
             });

@@ -22,11 +22,13 @@ public sealed class FichaClienteTests : IDisposable
             db.Clientes.AddRange(
                 new Cliente
                 {
+                    RevisadoEn = DateTime.UtcNow,
                     Id = _id, Nombre = "Ana Walter", Email = "ana@ejemplo.com", Telefono = "+5493428999567",
                     FechaInscripcion = new DateOnly(2026, 11, 1), CreadoEn = DateTime.UtcNow.AddDays(-1),
                 },
                 new Cliente
                 {
+                    RevisadoEn = DateTime.UtcNow,
                     Nombre = "Pedro Paz", Email = "pedro@ejemplo.com", Telefono = "+5491155551234",
                 });
             db.SaveChanges();

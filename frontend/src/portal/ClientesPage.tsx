@@ -8,6 +8,7 @@ import { AltaClienteDialogo } from './AltaClienteDialogo'
 import { FichaClienteDialogo, type ModoFicha } from './FichaClienteDialogo'
 import { FlujoEstadosDialogo } from './FlujoEstadosDialogo'
 import { MenuCliente } from './MenuCliente'
+import { EtiquetaNuevo } from './NuevoDesdeWeb'
 import './ClientesPage.css'
 
 const COLOR_ESTADO: Record<EstadoVisible, string> = {
@@ -162,6 +163,7 @@ export function ClientesPage() {
           onCerrar={() => setFicha(undefined)}
           onSesionVencida={alVencer}
           onVerExistente={verExistente}
+          onRevisado={recargar}
           onGuardado={(nombre) => {
             setFicha(undefined)
             setAviso(`Guardaste los datos de ${nombre}.`)
@@ -232,6 +234,7 @@ export function ClientesPage() {
                 <td className="celda-cliente">
                   <strong>{c.nombre}</strong>
                   <small>{c.fenotipo ?? 'Sin evaluar'}</small>
+                  {c.nuevoDesdeWeb && <EtiquetaNuevo />}
                 </td>
                 <td data-columna="Email" className="celda-email">
                   {c.email}

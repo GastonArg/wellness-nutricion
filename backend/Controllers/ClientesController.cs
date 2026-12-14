@@ -31,6 +31,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 c.Telefono,
                 c.EstadoId,
                 c.PagoRecibido,
+                NuevoDesdeWeb = c.RevisadoEn == null,
                 Fenotipo = c.Fenotipo == null ? null : c.Fenotipo.Descripcion,
                 Plan = c.Plan == null ? null : c.Plan.Nombre,
                 Ultima = db.HistorialAcciones
@@ -73,7 +74,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             catalogos,
             filas.Select(c => new ClienteFilaRespuesta(
                 c.Id, c.Nombre, c.Fenotipo, c.Email, c.Telefono, c.Plan, c.EstadoId,
-                EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId), c.Ultima, c.Proxima)).ToList());
+                EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId), c.Ultima, c.Proxima, c.NuevoDesdeWeb)).ToList());
     }
 
     // GET: api/clientes/{id}
@@ -108,7 +109,8 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
                 c.EstadoId, c.Estado.Descripcion,
                 EstadoVisible.Calcular(c.PagoRecibido, c.EstadoId),
                 c.PagoRecibido, c.FechaPago, c.FechaInscripcion, c.FechaNacimiento,
-                c.Observacion, c.Origen, ultima, pendiente, Version(c));
+                c.Observacion, c.Origen, ultima, pendiente, Version(c),
+                c.RevisadoEn is null);
     }
 
     // GET: api/clientes/{id}/historial
@@ -174,6 +176,7 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             EstadoId = estadoId,
             Origen = OrigenCliente.Manual,
             CreadoEn = ahora,
+            RevisadoEn = ahora,
         };
         EdicionCliente.Aplicar(cliente, datos);
         db.Clientes.Add(cliente);
@@ -333,13 +336,19 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
             cambios.Add(programada);
         }
 
-        if (cambios.Count == 0)
+        // Guardar, aunque no cambie nada, cuenta como revisado (HU-22).
+        var revisado = MarcarRevisado(cliente, ahora);
+        if (cambios.Count == 0 && !revisado)
         {
             return NoContent();
         }
 
         var versionLeida = Version(cliente);
-        cliente.ActualizadoEn = ahora;
+        if (cambios.Count > 0)
+        {
+            cliente.ActualizadoEn = ahora;
+        }
+
         foreach (var cambio in cambios)
         {
             Auditar(cliente, cambio, ahora);
@@ -373,6 +382,50 @@ public class ClientesController(ApplicationDbContext db) : ControllerBase
         }
 
         return NoContent();
+    }
+
+    // POST: api/clientes/{id}/revisado
+    // Quita la etiqueta "Nuevo desde la web" sin editar (HU-22). Si ya estaba, no cambia nada.
+    [HttpPost("{id:guid}/revisado")]
+    public async Task<IActionResult> Revisar(Guid id, CancellationToken ct)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            var cliente = await db.Clientes.SingleOrDefaultAsync(c => c.Id == id && c.EliminadoEn == null, ct);
+            if (cliente is null)
+            {
+                return NotFound();
+            }
+
+            if (!MarcarRevisado(cliente, DateTime.UtcNow))
+            {
+                return NoContent();
+            }
+
+            try
+            {
+                await db.SaveChangesAsync(ct);
+                return NoContent();
+            }
+            catch (DbUpdateConcurrencyException) when (intento < 3)
+            {
+                // Alguien lo modificó o lo revisó justo ahora: se vuelve a mirar.
+                db.ChangeTracker.Clear();
+            }
+        }
+    }
+
+    // No cambia ActualizadoEn: revisar no pisa los datos que otra administradora esté editando.
+    private bool MarcarRevisado(Cliente cliente, DateTime ahora)
+    {
+        if (cliente.RevisadoEn is not null)
+        {
+            return false;
+        }
+
+        cliente.RevisadoEn = ahora;
+        Auditar(cliente, "Marcada como revisada", ahora);
+        return true;
     }
 
     // DELETE: api/clientes/{id}
@@ -713,7 +766,8 @@ public record ClienteDetalleRespuesta(
     string Origen,
     AccionRespuesta? UltimaAccion,
     ProximaAccionRespuesta? ProximaAccion,
-    DateTime Version);
+    DateTime Version,
+    bool NuevoDesdeWeb);
 
 public record ProximaAccionRespuesta(int Id, string Descripcion, DateOnly? Fecha);
 
@@ -767,7 +821,8 @@ public record ClienteFilaRespuesta(
     int EstadoId,
     string EstadoVisible,
     AccionRespuesta? UltimaAccion,
-    AccionRespuesta? ProximaAccion);
+    AccionRespuesta? ProximaAccion,
+    bool NuevoDesdeWeb);
 
 // Fecha: la realizada (última acción) o la programada (próxima).
 public record AccionRespuesta(string Descripcion, DateOnly? Fecha);

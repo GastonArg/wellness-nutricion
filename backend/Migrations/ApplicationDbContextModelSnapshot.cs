@@ -270,6 +270,10 @@ namespace WellnessNutricion.Api.Migrations
                     b.Property<int?>("PlanId")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("RevisadoEn")
+                        .IsConcurrencyToken()
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Telefono")
                         .IsRequired()
                         .HasMaxLength(16)

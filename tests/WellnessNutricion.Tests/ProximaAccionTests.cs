@@ -142,6 +142,7 @@ public sealed class ProximaAccionTests : IDisposable
         {
             db.Clientes.Add(new Cliente
             {
+                RevisadoEn = DateTime.UtcNow,
                 Id = _id, Nombre = "Ana Walter", Email = "ana@ejemplo.com", Telefono = "+5493428999567",
                 EstadoId = EstadoCliente.InscriptoId,
             });
