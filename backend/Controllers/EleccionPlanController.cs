@@ -1,111 +1,106 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using WellnessNutricion.Api.Data;
-using WellnessNutricion.Api.Models;
+using Microsoft.AspNetCore.RateLimiting;
+using WellnessNutricion.Api.Services;
 
 namespace WellnessNutricion.Api.Controllers;
 
-// Elección de plan desde la web (HU-18, modelo V5.0, 4.7). La persona se identifica solo con
-// su TokenAcceso vigente, y la respuesta no incluye datos personales.
+// Elección de plan desde la web (HU-18 y HU-19, modelo V5.0, 4.7).
 [ApiController]
 [AllowAnonymous]
-[Route("api/eleccion-plan/{token}")]
+[Route("api/eleccion-plan")]
 public class EleccionPlanController : ControllerBase
 {
-    private readonly ApplicationDbContext _db;
+    public const string PoliticaEnvio = "envio-eleccion-plan";
 
-    public EleccionPlanController(ApplicationDbContext db)
+    private readonly RegistroEleccionPlan _registro;
+
+    public EleccionPlanController(RegistroEleccionPlan registro)
     {
-        _db = db;
+        _registro = registro;
     }
 
     // GET: api/eleccion-plan/{token}
-    [HttpGet]
+    // La persona se identifica solo con su TokenAcceso vigente. No devuelve datos personales.
+    [HttpGet("{token}")]
     public async Task<ActionResult<EleccionPlanRespuesta>> GetEleccion(string token, CancellationToken ct)
     {
-        var cliente = await ClientePorTokenAsync(token, ct);
-        return cliente is null ? EnlaceInvalido() : Respuesta(cliente);
+        var cliente = await _registro.ClientePorTokenAsync(token, ct);
+        return cliente is null
+            ? EnlaceInvalido()
+            : new EleccionPlanRespuesta(cliente.Plan?.Codigo, cliente.Plan?.Nombre, cliente.PagoRecibido);
     }
 
     // PUT: api/eleccion-plan/{token}
-    // Guarda el plan si todavía no pagó. Elegir el mismo otra vez no cambia ni audita nada.
-    [HttpPut]
-    public async Task<ActionResult<EleccionPlanRespuesta>> Elegir(
-        string token, EleccionPlanSolicitud eleccion, CancellationToken ct)
-    {
-        for (var intento = 1; ; intento++)
-        {
-            var cliente = await ClientePorTokenAsync(token, ct);
-            if (cliente is null)
-            {
-                return EnlaceInvalido();
-            }
+    [HttpPut("{token}")]
+    public async Task<IActionResult> Elegir(string token, EleccionPlanSolicitud eleccion, CancellationToken ct) =>
+        Responder(await _registro.ElegirConTokenAsync(token, eleccion.Plan, ct));
 
-            if (cliente.PagoRecibido)
-            {
+    // POST: api/eleccion-plan
+    // Sin test: crea el cliente o lo vincula por correo. Como cualquiera puede escribir un correo
+    // ajeno, no devuelve el token (permite ver el resultado del test) ni si la persona ya existía.
+    [HttpPost]
+    [EnableRateLimiting(PoliticaEnvio)]
+    public async Task<IActionResult> ElegirSinTest(EleccionSinTestSolicitud eleccion, CancellationToken ct)
+    {
+        var telefono = Telefono.Normalizar(eleccion.CodigoArea, eleccion.NumeroTelefono);
+        if (telefono is null)
+        {
+            ModelState.AddModelError(
+                nameof(Telefono), Telefono.MensajeError(eleccion.CodigoArea, eleccion.NumeroTelefono));
+            return ValidationProblem(ModelState);
+        }
+
+        var datos = new DatosContacto(
+            eleccion.Nombre.Trim(), eleccion.Email.Trim().ToLowerInvariant(), telefono);
+        return Responder(await _registro.ElegirConDatosAsync(datos, eleccion.Plan, ct));
+    }
+
+    private IActionResult Responder(ResultadoEleccion resultado)
+    {
+        switch (resultado)
+        {
+            case ResultadoEleccion.EnlaceInvalido:
+                return EnlaceInvalido();
+            case ResultadoEleccion.YaPago:
                 return Conflict(new
                 {
                     mensaje = "Tu pago ya está registrado. Para cambiar de plan, comunicate con el equipo.",
                 });
-            }
-
-            var plan = await _db.Planes.SingleOrDefaultAsync(p => p.Codigo == eleccion.Plan && p.EstaActivo, ct);
-            if (plan is null)
-            {
-                ModelState.AddModelError(nameof(eleccion.Plan), "Ese plan ya no está disponible. Elegí otro.");
+            case ResultadoEleccion.PlanNoDisponible:
+                ModelState.AddModelError(
+                    nameof(EleccionPlanSolicitud.Plan), "Ese plan ya no está disponible. Elegí otro.");
                 return ValidationProblem(ModelState);
-            }
-
-            if (cliente.PlanId == plan.Id)
-            {
-                return Respuesta(cliente);
-            }
-
-            var ahora = DateTime.UtcNow;
-            _db.RegistrosActividad.Add(new RegistroActividad
-            {
-                ClienteId = cliente.Id,
-                AdministradorId = null, // lo hizo la persona desde la web
-                Descripcion = $"Plan: {cliente.Plan?.Nombre ?? "Sin definir"} → {plan.Nombre}",
-                CreadoEn = ahora,
-            });
-            cliente.Plan = plan;
-            cliente.ActualizadoEn = ahora;
-
-            try
-            {
-                await _db.SaveChangesAsync(ct);
-                return Respuesta(cliente);
-            }
-            catch (DbUpdateConcurrencyException) when (intento < 3)
-            {
-                // El equipo lo modificó justo ahora (quizás registró el pago): se vuelve a evaluar.
-                _db.ChangeTracker.Clear();
-            }
+            default:
+                return NoContent();
         }
-    }
-
-    private Task<Cliente?> ClientePorTokenAsync(string token, CancellationToken ct)
-    {
-        var ahora = DateTime.UtcNow;
-        return _db.Clientes
-            .Include(c => c.Plan)
-            .SingleOrDefaultAsync(
-                c => c.TokenAcceso == token && c.TokenVenceEn > ahora && c.EliminadoEn == null, ct);
     }
 
     private NotFoundObjectResult EnlaceInvalido() =>
         NotFound(new { mensaje = "El enlace no es válido o venció." });
-
-    private static EleccionPlanRespuesta Respuesta(Cliente c) =>
-        new(c.Plan?.Codigo, c.Plan?.Nombre, c.PagoRecibido);
 }
 
 public record EleccionPlanSolicitud(
     [Required(ErrorMessage = "Elegí un plan.")]
     string Plan);
+
+public record EleccionSinTestSolicitud(
+    [Required(ErrorMessage = "Elegí un plan.")]
+    string Plan,
+
+    [Required(ErrorMessage = "Ingresá tu nombre y apellido.")]
+    [MaxLength(150, ErrorMessage = "El nombre es demasiado largo.")]
+    string Nombre,
+
+    [Required(ErrorMessage = "Ingresá tu correo electrónico.")]
+    [EmailAddress(ErrorMessage = "Ingresá un correo electrónico válido.")]
+    [MaxLength(150, ErrorMessage = "El correo es demasiado largo.")]
+    string Email,
+
+    // Se validan juntos (regla 4.8); el error vuelve en "telefono".
+    string? CodigoArea,
+    string? NumeroTelefono);
 
 // Plan nulo = todavía sin definir.
 public record EleccionPlanRespuesta(string? PlanCodigo, string? PlanNombre, bool PagoRecibido);

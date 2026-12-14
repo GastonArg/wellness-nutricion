@@ -1,3 +1,5 @@
+export class ErrorDemasiadosIntentos extends Error {}
+
 // Error de validación del servidor: mensajes por campo (claves en camelCase).
 export class ErrorValidacion extends Error {
   readonly errores: Record<string, string[]>

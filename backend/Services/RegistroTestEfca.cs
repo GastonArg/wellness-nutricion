@@ -103,7 +103,7 @@ public class RegistroTestEfca
             cliente.FenotipoId = calculo.FenotipoPredominanteId;
         }
 
-        AsegurarTokenVigente(cliente, ahora);
+        _opcionesToken.AsegurarVigente(cliente, ahora);
 
         var test = new TestEfca
         {
@@ -152,24 +152,6 @@ public class RegistroTestEfca
         return cliente;
     }
 
-    // Genera un token nuevo si no hay o venció; si está vigente, extiende su vencimiento.
-    private void AsegurarTokenVigente(Cliente cliente, DateTime ahora)
-    {
-        if (cliente.TokenAcceso is null || cliente.TokenVenceEn is null || cliente.TokenVenceEn <= ahora)
-        {
-            cliente.TokenAcceso = NuevoToken();
-        }
-
-        cliente.TokenVenceEn = ahora.AddDays(_opcionesToken.DiasVigencia);
-    }
-
-    // 32 bytes aleatorios en base64 apto para URL (43 caracteres): no adivinable.
-    public static string NuevoToken() =>
-        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
-            .TrimEnd('=')
-            .Replace('+', '-')
-            .Replace('/', '_');
-
     private static string Fecha(DateOnly? fecha) =>
         fecha?.ToString("dd/MM/yyyy") ?? "Sin dato";
 }
@@ -189,4 +171,22 @@ public class OpcionesTokenAcceso
 
     // Plazo del enlace de elección de plan (spec 01, nota 9: se sugieren 7 días).
     public int DiasVigencia { get; set; } = 7;
+
+    // Genera un token nuevo si no hay o venció; si está vigente, extiende su vencimiento.
+    public void AsegurarVigente(Cliente cliente, DateTime ahora)
+    {
+        if (cliente.TokenAcceso is null || cliente.TokenVenceEn is null || cliente.TokenVenceEn <= ahora)
+        {
+            cliente.TokenAcceso = NuevoToken();
+        }
+
+        cliente.TokenVenceEn = ahora.AddDays(DiasVigencia);
+    }
+
+    // 32 bytes aleatorios en base64 apto para URL (43 caracteres): no adivinable.
+    private static string NuevoToken() =>
+        Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+            .TrimEnd('=')
+            .Replace('+', '-')
+            .Replace('/', '_');
 }

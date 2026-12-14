@@ -20,18 +20,20 @@ builder.Services.AddControllers();
 
 // Test EFCA: guardado y vigencia del token de acceso (spec 01 y 02).
 builder.Services.AddScoped<RegistroTestEfca>();
+builder.Services.AddScoped<RegistroEleccionPlan>();
 builder.Services.Configure<OpcionesTokenAcceso>(
     builder.Configuration.GetSection(OpcionesTokenAcceso.Seccion));
 
 // Portal: ingreso con Google y sesión de las administradoras (HU-02).
 builder.Services.AddSesionPortal(builder.Configuration, builder.Environment.IsDevelopment());
 
-// Protección contra envíos automatizados del test (spec 02, seguridad):
+// Protección contra envíos automatizados del test y de la elección de plan (spec 02, seguridad):
 // hasta 10 envíos cada 10 minutos por dirección IP (20 para el ingreso al Portal).
 builder.Services.AddRateLimiter(opciones =>
 {
     opciones.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     opciones.AddPolicy(TestEfcaController.PoliticaEnvio, contexto => LimitePorIp(contexto, 10));
+    opciones.AddPolicy(EleccionPlanController.PoliticaEnvio, contexto => LimitePorIp(contexto, 10));
     opciones.AddPolicy(SesionController.PoliticaIngreso, contexto => LimitePorIp(contexto, 20));
 });
 

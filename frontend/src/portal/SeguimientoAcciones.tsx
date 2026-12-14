@@ -2,7 +2,7 @@ import type { Accion, AccionProgramada, Opcion } from '../api/clientes'
 import { describirAccion, formatearFecha } from '../lib/formato'
 import { fechaDeHoy } from '../lib/validaciones'
 import { alternarMarcada, type DatosAcciones } from './acciones'
-import { Campo, Opciones } from './Campo'
+import { Campo, Opciones } from '../components/Campo'
 
 interface Props {
   ultima: Accion | null

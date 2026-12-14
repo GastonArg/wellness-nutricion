@@ -1,4 +1,4 @@
-import { ErrorValidacion } from './errores'
+import { ErrorDemasiadosIntentos, ErrorValidacion } from './errores'
 
 // Llamadas a la API del test EFCA (backend: TestEfcaController).
 
@@ -62,8 +62,6 @@ export interface EnvioTest {
 }
 
 export class ErrorNoEncontrado extends Error {}
-
-export class ErrorDemasiadosIntentos extends Error {}
 
 export async function obtenerFormulario(): Promise<FormularioTest> {
   const respuesta = await fetch('/api/test-efca/formulario')

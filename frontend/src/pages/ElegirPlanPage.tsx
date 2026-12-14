@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   elegirPlan,
@@ -8,6 +8,8 @@ import {
   type EleccionPlan,
 } from '../api/eleccionPlan'
 import { ErrorValidacion } from '../api/errores'
+import type { Plan } from '../api/planes'
+import { PagoRegistrado, PlanConfirmado } from '../components/AvisosPlan'
 import { Precio } from '../components/Precio'
 import { TarjetasPlanes } from '../components/TarjetasPlanes'
 import { usePlanes } from '../lib/usePlanes'
@@ -29,7 +31,6 @@ export function ElegirPlanPage() {
   const [marcado, setMarcado] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [mensaje, setMensaje] = useState<string | null>(null)
-  const titulo = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
     if (estado.tipo !== 'cargando') return
@@ -47,13 +48,6 @@ export function ElegirPlanPage() {
       vigente = false
     }
   }, [estado.tipo, token])
-
-  // Al confirmar cambia toda la pantalla: se sube y se anuncia el título nuevo.
-  useEffect(() => {
-    if (estado.tipo !== 'confirmado') return
-    window.scrollTo({ top: 0, behavior: 'instant' })
-    titulo.current?.focus({ preventScroll: true })
-  }, [estado.tipo])
 
   if (estado.tipo === 'cargando') {
     return (
@@ -93,53 +87,29 @@ export function ElegirPlanPage() {
 
   const { eleccion } = estado
 
-  if (eleccion.pagoRecibido) {
-    return (
-      <main className="pagina-mensaje">
-        <h1>Tu pago ya está registrado</h1>
-        <p>
-          {eleccion.planNombre && (
-            <>
-              Tu plan es <strong>{eleccion.planNombre}</strong>.{' '}
-            </>
-          )}
-          Para cambiarlo, comunicate con el equipo.
-        </p>
-        <Link to="/" className="boton-principal">
-          Ir al inicio
-        </Link>
-      </main>
-    )
-  }
+  if (eleccion.pagoRecibido) return <PagoRegistrado plan={eleccion.planNombre} />
 
   if (estado.tipo === 'confirmado') {
     return (
-      <main className="pagina-mensaje">
-        <h1 ref={titulo} tabIndex={-1}>
-          Elegiste el plan {eleccion.planNombre}
-        </h1>
-        <p>
-          Tu elección quedó registrada. En 24–48 hs hábiles de confirmado el pago recibís el programa.
-        </p>
-        <button
-          type="button"
-          className="plan-boton"
-          onClick={() => setEstado({ tipo: 'eligiendo', eleccion })}
-        >
-          Cambiar de plan
-        </button>
-      </main>
+      <PlanConfirmado
+        plan={eleccion.planNombre ?? ''}
+        onCambiar={() => setEstado({ tipo: 'eligiendo', eleccion })}
+      />
     )
   }
 
   // Si el plan que tenía se dio de baja, no está en el catálogo y hay que elegir otro.
   const elegido = catalogo.planes?.find((p) => p.codigo === marcado)
 
-  async function confirmar(plan: string) {
+  async function confirmar(plan: Plan) {
     setGuardando(true)
     setMensaje(null)
     try {
-      setEstado({ tipo: 'confirmado', eleccion: await elegirPlan(token, plan) })
+      await elegirPlan(token, plan.codigo)
+      setEstado({
+        tipo: 'confirmado',
+        eleccion: { planCodigo: plan.codigo, planNombre: plan.nombre, pagoRecibido: false },
+      })
     } catch (error) {
       if (error instanceof ErrorEnlaceInvalido) {
         setEstado({ tipo: 'invalido' })
@@ -206,7 +176,7 @@ export function ElegirPlanPage() {
                 type="button"
                 className="boton-principal"
                 disabled={guardando}
-                onClick={() => confirmar(elegido.codigo)}
+                onClick={() => confirmar(elegido)}
               >
                 {guardando ? 'Guardando…' : 'Confirmar plan'}
               </button>

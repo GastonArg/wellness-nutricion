@@ -31,10 +31,10 @@ public sealed class EleccionPlanTests : IDisposable
 
         var respuesta = await Elegir("completo");
 
-        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
         Assert.Equal(
             new EleccionPlanRespuesta("completo", "Completo", false),
-            await respuesta.Content.ReadFromJsonAsync<EleccionPlanRespuesta>());
+            await _app.Cliente.GetFromJsonAsync<EleccionPlanRespuesta>(Ruta(Token)));
         Assert.Equal(2, Guardado().PlanId);
         Assert.Equal(["Plan: Sin definir → Completo"], Auditoria());
     }
@@ -55,7 +55,7 @@ public sealed class EleccionPlanTests : IDisposable
     {
         Crear(planId: 2);
 
-        Assert.Equal(HttpStatusCode.OK, (await Elegir("completo")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await Elegir("completo")).StatusCode);
         Assert.Empty(Auditoria());
         Assert.Null(Guardado().ActualizadoEn);
     }

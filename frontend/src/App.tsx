@@ -11,6 +11,9 @@ const ClientesPage = lazy(() =>
 const ElegirPlanPage = lazy(() =>
   import('./pages/ElegirPlanPage').then((m) => ({ default: m.ElegirPlanPage })),
 )
+const ElegirPlanSinTestPage = lazy(() =>
+  import('./pages/ElegirPlanSinTestPage').then((m) => ({ default: m.ElegirPlanSinTestPage })),
+)
 const IngresoPage = lazy(() =>
   import('./portal/IngresoPage').then((m) => ({ default: m.IngresoPage })),
 )
@@ -70,15 +73,7 @@ function App() {
           <Route path="/test" element={<TestEfcaPage />} />
           <Route path="/resultado/:token" element={<ResultadoPage />} />
           <Route path="/elegir-plan/:token" element={<ElegirPlanPage />} />
-          <Route
-            path="/elegir-plan"
-            element={
-              <PendientePage
-                titulo="Elección de plan"
-                texto="Esta pantalla se construye en la próxima etapa."
-              />
-            }
-          />
+          <Route path="/elegir-plan" element={<ElegirPlanSinTestPage />} />
           <Route
             path="*"
             element={

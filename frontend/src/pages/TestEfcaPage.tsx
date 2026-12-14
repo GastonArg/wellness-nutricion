@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   enviarTest,
-  ErrorDemasiadosIntentos,
   obtenerFormulario,
   type FormularioTest,
 } from '../api/testEfca'
-import { ErrorValidacion } from '../api/errores'
+import { ErrorDemasiadosIntentos, ErrorValidacion } from '../api/errores'
 import { BloqueConsentimiento } from '../components/BloqueConsentimiento'
 import { CampoTelefono } from '../components/CampoTelefono'
 import { EMAIL_VALIDO, fechaMaximaNacimiento } from '../lib/validaciones'

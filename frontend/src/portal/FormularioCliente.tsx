@@ -26,7 +26,7 @@ import {
   validarAcciones,
   type DatosAcciones,
 } from './acciones'
-import { Campo, Opciones } from './Campo'
+import { Campo, Opciones } from '../components/Campo'
 import { SeguimientoAcciones } from './SeguimientoAcciones'
 
 // Los campos como los maneja el formulario: todo texto, vacío = sin dato.
