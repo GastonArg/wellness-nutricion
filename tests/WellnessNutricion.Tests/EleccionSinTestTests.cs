@@ -95,6 +95,21 @@ public sealed class EleccionSinTestTests : IDisposable
         Assert.DoesNotContain("secreto", texto);
     }
 
+    // HU-21: con el enlace vencido se continúa por acá, con el correo y los datos de contacto.
+    [Fact]
+    public async Task HU21_EnlaceVencido_AlConfirmarSeRenuevaPorUnoNuevo()
+    {
+        Crear(c => (c.TokenAcceso, c.TokenVenceEn) = ("vencido", DateTime.UtcNow.AddDays(-1)));
+
+        await Elegir();
+
+        var ana = Assert.Single(Clientes());
+        Assert.NotEqual("vencido", ana.TokenAcceso);
+        Assert.True(ana.TokenVenceEn > DateTime.UtcNow.AddDays(6));
+        Assert.Equal(HttpStatusCode.NotFound, (await _app.Cliente.GetAsync("/api/eleccion-plan/vencido")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await _app.Cliente.GetAsync($"/api/eleccion-plan/{ana.TokenAcceso}")).StatusCode);
+    }
+
     [Theory]
     [InlineData("", "ana@ejemplo.com", "342", "8999567", "completo", "Nombre")]
     [InlineData("  ", "ana@ejemplo.com", "342", "8999567", "completo", "Nombre")]

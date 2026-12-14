@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   elegirPlan,
   ErrorEnlaceInvalido,
@@ -11,6 +11,7 @@ import {
 import { ErrorValidacion } from '../api/errores'
 import type { Plan } from '../api/planes'
 import { ConfirmacionPlan, PagoRegistrado } from '../components/AvisosPlan'
+import { EnlaceVencido } from '../components/EnlaceVencido'
 import { Precio } from '../components/Precio'
 import { TarjetasPlanes } from '../components/TarjetasPlanes'
 import { usePlanes } from '../lib/usePlanes'
@@ -58,17 +59,7 @@ export function ElegirPlanPage() {
     )
   }
 
-  if (estado.tipo === 'invalido') {
-    return (
-      <main className="pagina-mensaje">
-        <h1>El enlace no es válido o venció</h1>
-        <p>Podés volver a hacer el test: es gratuito y toma entre 3 y 5 minutos.</p>
-        <Link to="/test" className="boton-principal">
-          Hacer el test
-        </Link>
-      </main>
-    )
-  }
+  if (estado.tipo === 'invalido') return <EnlaceVencido />
 
   if (estado.tipo === 'error') {
     return (

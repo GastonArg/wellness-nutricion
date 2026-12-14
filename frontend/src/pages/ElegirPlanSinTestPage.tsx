@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import {
   elegirPlanSinTest,
   ErrorYaPago,
@@ -25,6 +25,8 @@ type Errores = Partial<Record<NombreCampo, string>>
 // Elección de plan desde la landing, sin haber hecho el test (HU-19). El plan elegido va en
 // la dirección (?plan=completo): con un plan se piden los datos; sin plan se ven las tarjetas.
 export function ElegirPlanSinTestPage() {
+  // El correo viene cargado si llegó desde un enlace vencido (HU-21).
+  const correoInicial = (useLocation().state as { email?: string } | null)?.email ?? ''
   const [parametros, setParametros] = useSearchParams()
   const catalogo = usePlanes()
   const { planes } = catalogo
@@ -33,7 +35,7 @@ export function ElegirPlanSinTestPage() {
 
   const [datos, setDatos] = useState<DatosContacto>({
     nombre: '',
-    email: '',
+    email: correoInicial,
     codigoArea: '',
     numeroTelefono: '',
   })
