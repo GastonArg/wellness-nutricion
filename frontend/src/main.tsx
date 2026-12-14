@@ -1,13 +1,21 @@
 import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(
+const raiz = document.getElementById('root')!
+const app = (
   <StrictMode>
     <BrowserRouter>
       <App />
     </BrowserRouter>
-  </StrictMode>,
+  </StrictMode>
 )
+
+// La landing ya viene escrita en el HTML (scripts/prerender.mjs): React la continúa.
+if (raiz.hasChildNodes() && window.location.pathname === '/') {
+  hydrateRoot(raiz, app)
+} else {
+  createRoot(raiz).render(app)
+}
