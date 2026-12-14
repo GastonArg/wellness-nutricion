@@ -33,3 +33,15 @@ export function normalizarBusqueda(texto: string): string {
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 }
+
+// 25000 → "$ 25.000"; con centavos solo si los hay ("$ 25.000,50").
+export function formatearPrecio(precio: number): string {
+  const decimales = Number.isInteger(precio) ? 0 : 2
+  // "always": sin eso, es-AR no pone el punto en números de cuatro cifras.
+  const numero = precio.toLocaleString('es-AR', {
+    minimumFractionDigits: decimales,
+    maximumFractionDigits: decimales,
+    useGrouping: 'always',
+  })
+  return `$ ${numero}`
+}

@@ -580,11 +580,34 @@
   font-weight: 300;
 }
 
+.plan-precio small {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
 .plan-leyenda {
   padding-bottom: 24px;
   border-bottom: 1px solid var(--border);
   font-size: 0.85rem;
   color: var(--mid-gray);
+}
+
+.planes-aviso {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 260px;
+  text-align: center;
+  color: var(--mid-gray);
+}
+
+@media (scripting: none) {
+  .planes-cargando {
+    display: none;
+  }
 }
 
 .plan ul {

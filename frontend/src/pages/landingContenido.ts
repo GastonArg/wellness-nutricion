@@ -73,8 +73,7 @@ export const PASOS = [
   {
     icono: '💳',
     titulo: 'Elegís tu plan',
-    texto:
-      'Seleccionás el plan que mejor te acompaña (Esencial, Completo o Premium) y confirmás el pago.',
+    texto: 'Seleccionás el plan que mejor te acompaña y confirmás el pago.',
   },
   {
     icono: '🔍',
@@ -176,53 +175,6 @@ export const EQUIPO = [
   },
 ]
 
-// Provisorio: con HU-13 los planes, precios y prestaciones salen del catálogo.
-export const PLANES = [
-  {
-    codigo: 'esencial',
-    nombre: 'Esencial',
-    subtitulo: 'Solo Materiales',
-    leyenda: 'pago único · acceso de por vida al material',
-    destacado: false,
-    prestaciones: [
-      'Test EFCA + identificación de fenotipo',
-      'Programa de reeducación alimentaria (4 semanas) por mail',
-      'Menús y plan de 15 días personalizado',
-      'Lista de compras saludable',
-      'Escalas y registros en PDF',
-      'Técnicas de Mindful Eating',
-      'Test inicial y final de hábitos',
-    ],
-  },
-  {
-    codigo: 'completo',
-    nombre: 'Completo',
-    subtitulo: 'Con Acompañamiento',
-    leyenda: 'pago único · 4 semanas de acompañamiento',
-    destacado: true,
-    prestaciones: [
-      'Todo lo del plan Esencial',
-      'Consultas por mail semana a semana durante las 4 semanas',
-      'Adaptaciones del plan según tu fenotipo',
-      'Informe y devolución de cierre personalizado',
-    ],
-  },
-  {
-    codigo: 'premium',
-    nombre: 'Premium',
-    subtitulo: 'Experiencia Grupal',
-    leyenda: 'pago único · máximo acompañamiento y experiencia grupal virtual',
-    destacado: false,
-    prestaciones: [
-      'Todo lo del plan Completo',
-      'Consultas por mail personalizadas durante las 4 semanas',
-      'Plan alimentario adaptado a tu rutina',
-      'Experiencia grupal virtual: 1 encuentro con los profesionales y la comunidad',
-      'Certificado de participación',
-    ],
-  },
-]
-
 export const PREGUNTAS = [
   {
     titulo: '¿Qué es el test EFCA y por qué es el punto de partida?',
@@ -232,7 +184,7 @@ export const PREGUNTAS = [
   {
     titulo: '¿Cuándo recibo el programa después de hacer el test?',
     texto:
-      'El test EFCA es completamente gratuito. Una vez que lo completás, podés elegir tu plan de acompañamiento (Esencial, Completo o Premium) y confirmar el pago. Dentro de las 24 a 48 horas hábiles de confirmado el pago, recibís el programa completo de 4 semanas personalizado según tu fenotipo.',
+      'El test EFCA es completamente gratuito. Una vez que lo completás, podés elegir tu plan de acompañamiento y confirmar el pago. Dentro de las 24 a 48 horas hábiles de confirmado el pago, recibís el programa completo de 4 semanas personalizado según tu fenotipo.',
   },
   {
     titulo: '¿El test es gratuito para todos?',

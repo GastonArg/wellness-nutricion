@@ -6,11 +6,11 @@ import {
   FENOTIPOS,
   MATERIALES,
   PASOS,
-  PLANES,
   PREGUNTAS,
   SECCIONES,
   SITUACIONES,
 } from './landingContenido'
+import { PlanesLanding } from './PlanesLanding'
 import './LandingPage.css'
 
 // Landing del programa (HU-12). Se genera como HTML al compilar (scripts/prerender.mjs), así
@@ -229,29 +229,7 @@ export function LandingPage() {
           >
             Elegí el plan <em>que mejor te acompaña</em>
           </Titulo>
-          <ul className="planes">
-            {PLANES.map((p) => (
-              <li key={p.codigo} className={p.destacado ? 'plan destacado' : 'plan'}>
-                {p.destacado && (
-                  <p className="plan-insignia">
-                    <span aria-hidden="true">⭐ </span>Más elegido
-                  </p>
-                )}
-                <h3>{p.nombre}</h3>
-                <p className="plan-subtitulo">{p.subtitulo}</p>
-                <p className="plan-precio">Consultar</p>
-                <p className="plan-leyenda">{p.leyenda}</p>
-                <ul>
-                  {p.prestaciones.map((prestacion) => (
-                    <li key={prestacion}>{prestacion}</li>
-                  ))}
-                </ul>
-                <Link to={`/elegir-plan?plan=${p.codigo}`} className="plan-boton">
-                  Elegir {p.nombre}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <PlanesLanding />
           <p className="nota centrado">
             Test EFCA gratuito · Elegís tu plan y confirmás el pago · Programa enviado en 24–48 hs
             hábiles
