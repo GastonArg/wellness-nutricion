@@ -62,7 +62,7 @@ export function TarjetasPlanes({ catalogo, elegido, accion }: Props) {
           <h3 className="plan-nombre">{p.nombre}</h3>
           {p.subtitulo && <p className="plan-subtitulo">{p.subtitulo}</p>}
           <p className="plan-precio">
-            <Precio plan={p} />
+            <Precio precio={p.precio} moneda={p.moneda} />
           </p>
           {p.leyenda && <p className="plan-leyenda">{p.leyenda}</p>}
           <ul>

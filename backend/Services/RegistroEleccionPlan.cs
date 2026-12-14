@@ -27,7 +27,7 @@ public class RegistroEleccionPlan
                 c => c.TokenAcceso == token && c.TokenVenceEn > ahora && c.EliminadoEn == null, ct);
     }
 
-    public Task<ResultadoEleccion> ElegirConTokenAsync(string token, string codigoPlan, CancellationToken ct) =>
+    public Task<(ResultadoEleccion Resultado, Plan? Plan)> ElegirConTokenAsync(string token, string codigoPlan, CancellationToken ct) =>
         GuardarAsync(codigoPlan, async plan =>
         {
             var cliente = await ClientePorTokenAsync(token, ct);
@@ -45,7 +45,7 @@ public class RegistroEleccionPlan
             return ResultadoEleccion.Guardado;
         }, ct);
 
-    public Task<ResultadoEleccion> ElegirConDatosAsync(DatosContacto datos, string codigoPlan, CancellationToken ct) =>
+    public Task<(ResultadoEleccion Resultado, Plan? Plan)> ElegirConDatosAsync(DatosContacto datos, string codigoPlan, CancellationToken ct) =>
         GuardarAsync(codigoPlan, async plan =>
         {
             var ahora = DateTime.UtcNow;
@@ -99,7 +99,7 @@ public class RegistroEleccionPlan
             return ResultadoEleccion.Guardado;
         }, ct);
 
-    private async Task<ResultadoEleccion> GuardarAsync(
+    private async Task<(ResultadoEleccion, Plan?)> GuardarAsync(
         string codigoPlan, Func<Plan, Task<ResultadoEleccion>> aplicar, CancellationToken ct)
     {
         for (var intento = 1; ; intento++)
@@ -107,19 +107,19 @@ public class RegistroEleccionPlan
             var plan = await _db.Planes.SingleOrDefaultAsync(p => p.Codigo == codigoPlan && p.EstaActivo, ct);
             if (plan is null)
             {
-                return ResultadoEleccion.PlanNoDisponible;
+                return (ResultadoEleccion.PlanNoDisponible, null);
             }
 
             var resultado = await aplicar(plan);
             if (resultado != ResultadoEleccion.Guardado)
             {
-                return resultado;
+                return (resultado, null);
             }
 
             try
             {
                 await _db.SaveChangesAsync(ct);
-                return resultado;
+                return (resultado, plan);
             }
             catch (DbUpdateException) when (intento < 3)
             {

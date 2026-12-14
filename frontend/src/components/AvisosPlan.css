@@ -1,0 +1,109 @@
+.confirmacion {
+  margin-top: 56px;
+}
+
+.pagina-mensaje h1:focus {
+  outline: none;
+}
+
+.confirmacion .confirmacion-precio {
+  margin-bottom: 24px;
+  font-family: var(--font-serif);
+  font-size: 2.2rem;
+  line-height: 1.2;
+  color: var(--sage-dark);
+}
+
+.confirmacion-precio small {
+  font-family: var(--font-sans);
+  font-size: 0.85rem;
+}
+
+.confirmacion-pago {
+  margin-bottom: 28px;
+  padding: 28px clamp(18px, 5vw, 32px);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--cream);
+  text-align: left;
+  line-height: 1.6;
+}
+
+.confirmacion-pago h2 {
+  margin-bottom: 12px;
+  font-family: var(--font-serif);
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.confirmacion-pago p {
+  margin-bottom: 8px;
+}
+
+.confirmacion-pago ol {
+  display: grid;
+  gap: 16px;
+  padding-left: 20px;
+}
+
+.confirmacion-pago dl {
+  margin-top: 10px;
+  padding: 4px 12px;
+  border-radius: 3px;
+  background: #fff;
+}
+
+.confirmacion-pago dl > div {
+  padding: 10px 0;
+}
+
+.confirmacion-pago dl > div + div {
+  border-top: 1px solid var(--border);
+}
+
+.confirmacion-pago dt {
+  font-size: 0.8rem;
+  color: var(--mid-gray);
+}
+
+.confirmacion-pago dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  /* A este tamaño los 22 dígitos del CBU entran en un renglón en 360 px. */
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.confirmacion-pago dd button {
+  padding: 8px 4px;
+  border: none;
+  background: none;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: var(--sage-dark);
+  cursor: pointer;
+}
+
+.canales {
+  list-style: none;
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.confirmacion-pago .canales {
+  margin-bottom: 0;
+}
+
+.canales li {
+  padding: 4px 0;
+}
+
+.canales a {
+  font-weight: 500;
+  color: var(--sage-dark);
+}

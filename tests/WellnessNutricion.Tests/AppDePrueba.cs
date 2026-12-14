@@ -22,7 +22,7 @@ public sealed class AppDePrueba : IDisposable
 
     public HttpClient Cliente { get; }
 
-    public AppDePrueba()
+    public AppDePrueba(params (string Clave, string Valor)[] pagoManual)
     {
         var nombreBase = Guid.NewGuid().ToString();
 
@@ -30,6 +30,12 @@ public sealed class AppDePrueba : IDisposable
         {
             host.UseSetting("Google:ClientId", "id-de-prueba");
             host.UseSetting("SesionPortal:MinutosInactividad", "30");
+            // Vacío salvo que el test lo pida: no depende de los user-secrets de cada computadora.
+            foreach (var clave in (string[])["Alias", "Cbu", "Titular", "Banco", "WhatsApp", "Correo"])
+            {
+                host.UseSetting($"PagoManual:{clave}", pagoManual.FirstOrDefault(p => p.Clave == clave).Valor ?? "");
+            }
+
             host.ConfigureTestServices(servicios =>
             {
                 servicios.RemoveAll<DbContextOptions<ApplicationDbContext>>();

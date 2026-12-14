@@ -2,6 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using WellnessNutricion.Api.Models;
 using WellnessNutricion.Api.Services;
 
 namespace WellnessNutricion.Api.Controllers;
@@ -15,10 +17,12 @@ public class EleccionPlanController : ControllerBase
     public const string PoliticaEnvio = "envio-eleccion-plan";
 
     private readonly RegistroEleccionPlan _registro;
+    private readonly OpcionesPagoManual _pago;
 
-    public EleccionPlanController(RegistroEleccionPlan registro)
+    public EleccionPlanController(RegistroEleccionPlan registro, IOptionsSnapshot<OpcionesPagoManual> pago)
     {
         _registro = registro;
+        _pago = pago.Value;
     }
 
     // GET: api/eleccion-plan/{token}
@@ -29,12 +33,12 @@ public class EleccionPlanController : ControllerBase
         var cliente = await _registro.ClientePorTokenAsync(token, ct);
         return cliente is null
             ? EnlaceInvalido()
-            : new EleccionPlanRespuesta(cliente.Plan?.Codigo, cliente.Plan?.Nombre, cliente.PagoRecibido);
+            : new EleccionPlanRespuesta(cliente.Plan?.Codigo, cliente.Plan?.Nombre, cliente.PagoRecibido, _pago.Contacto());
     }
 
     // PUT: api/eleccion-plan/{token}
     [HttpPut("{token}")]
-    public async Task<IActionResult> Elegir(string token, EleccionPlanSolicitud eleccion, CancellationToken ct) =>
+    public async Task<ActionResult<PlanConfirmadoRespuesta>> Elegir(string token, EleccionPlanSolicitud eleccion, CancellationToken ct) =>
         Responder(await _registro.ElegirConTokenAsync(token, eleccion.Plan, ct));
 
     // POST: api/eleccion-plan
@@ -42,7 +46,7 @@ public class EleccionPlanController : ControllerBase
     // ajeno, no devuelve el token (permite ver el resultado del test) ni si la persona ya existía.
     [HttpPost]
     [EnableRateLimiting(PoliticaEnvio)]
-    public async Task<IActionResult> ElegirSinTest(EleccionSinTestSolicitud eleccion, CancellationToken ct)
+    public async Task<ActionResult<PlanConfirmadoRespuesta>> ElegirSinTest(EleccionSinTestSolicitud eleccion, CancellationToken ct)
     {
         var telefono = Telefono.Normalizar(eleccion.CodigoArea, eleccion.NumeroTelefono);
         if (telefono is null)
@@ -57,9 +61,9 @@ public class EleccionPlanController : ControllerBase
         return Responder(await _registro.ElegirConDatosAsync(datos, eleccion.Plan, ct));
     }
 
-    private IActionResult Responder(ResultadoEleccion resultado)
+    private ActionResult<PlanConfirmadoRespuesta> Responder((ResultadoEleccion Resultado, Plan? Plan) eleccion)
     {
-        switch (resultado)
+        switch (eleccion.Resultado)
         {
             case ResultadoEleccion.EnlaceInvalido:
                 return EnlaceInvalido();
@@ -67,13 +71,21 @@ public class EleccionPlanController : ControllerBase
                 return Conflict(new
                 {
                     mensaje = "Tu pago ya está registrado. Para cambiar de plan, comunicate con el equipo.",
+                    contacto = _pago.Contacto(),
                 });
             case ResultadoEleccion.PlanNoDisponible:
                 ModelState.AddModelError(
                     nameof(EleccionPlanSolicitud.Plan), "Ese plan ya no está disponible. Elegí otro.");
                 return ValidationProblem(ModelState);
             default:
-                return NoContent();
+                var plan = eleccion.Plan!;
+                // Sin precio todavía no sabe cuánto transferir: no se muestran los datos bancarios.
+                return new PlanConfirmadoRespuesta(
+                    plan.Nombre,
+                    plan.Precio,
+                    plan.Moneda,
+                    plan.Precio is null ? null : _pago.DatosPago(),
+                    _pago.Contacto());
         }
     }
 
@@ -103,4 +115,9 @@ public record EleccionSinTestSolicitud(
     string? NumeroTelefono);
 
 // Plan nulo = todavía sin definir.
-public record EleccionPlanRespuesta(string? PlanCodigo, string? PlanNombre, bool PagoRecibido);
+public record EleccionPlanRespuesta(
+    string? PlanCodigo, string? PlanNombre, bool PagoRecibido, ContactoRespuesta? Contacto);
+
+// Precio nulo = el equipo informa el monto. Pago nulo = el equipo coordina cómo pagar.
+public record PlanConfirmadoRespuesta(
+    string Plan, decimal? Precio, string? Moneda, DatosPagoRespuesta? Pago, ContactoRespuesta? Contacto);

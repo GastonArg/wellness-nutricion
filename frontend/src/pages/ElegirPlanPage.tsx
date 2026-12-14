@@ -6,10 +6,11 @@ import {
   ErrorYaPago,
   obtenerEleccion,
   type EleccionPlan,
+  type PlanConfirmado,
 } from '../api/eleccionPlan'
 import { ErrorValidacion } from '../api/errores'
 import type { Plan } from '../api/planes'
-import { PagoRegistrado, PlanConfirmado } from '../components/AvisosPlan'
+import { ConfirmacionPlan, PagoRegistrado } from '../components/AvisosPlan'
 import { Precio } from '../components/Precio'
 import { TarjetasPlanes } from '../components/TarjetasPlanes'
 import { usePlanes } from '../lib/usePlanes'
@@ -20,7 +21,7 @@ type Estado =
   | { tipo: 'invalido' }
   | { tipo: 'error' }
   | { tipo: 'eligiendo'; eleccion: EleccionPlan }
-  | { tipo: 'confirmado'; eleccion: EleccionPlan }
+  | { tipo: 'confirmado'; eleccion: EleccionPlan; confirmado: PlanConfirmado }
 
 // Elección de plan después del test, con el enlace personal (HU-18).
 export function ElegirPlanPage() {
@@ -87,12 +88,14 @@ export function ElegirPlanPage() {
 
   const { eleccion } = estado
 
-  if (eleccion.pagoRecibido) return <PagoRegistrado plan={eleccion.planNombre} />
+  if (eleccion.pagoRecibido) {
+    return <PagoRegistrado plan={eleccion.planNombre} contacto={eleccion.contacto} />
+  }
 
   if (estado.tipo === 'confirmado') {
     return (
-      <PlanConfirmado
-        plan={eleccion.planNombre ?? ''}
+      <ConfirmacionPlan
+        confirmado={estado.confirmado}
         onCambiar={() => setEstado({ tipo: 'eligiendo', eleccion })}
       />
     )
@@ -105,10 +108,11 @@ export function ElegirPlanPage() {
     setGuardando(true)
     setMensaje(null)
     try {
-      await elegirPlan(token, plan.codigo)
+      const confirmado = await elegirPlan(token, plan.codigo)
       setEstado({
         tipo: 'confirmado',
-        eleccion: { planCodigo: plan.codigo, planNombre: plan.nombre, pagoRecibido: false },
+        eleccion: { ...eleccion, planCodigo: plan.codigo, planNombre: confirmado.plan },
+        confirmado,
       })
     } catch (error) {
       if (error instanceof ErrorEnlaceInvalido) {
@@ -170,7 +174,7 @@ export function ElegirPlanPage() {
           {elegido && (
             <>
               <p>
-                Plan <strong>{elegido.nombre}</strong> · <Precio plan={elegido} />
+                Plan <strong>{elegido.nombre}</strong> · <Precio precio={elegido.precio} moneda={elegido.moneda} />
               </p>
               <button
                 type="button"

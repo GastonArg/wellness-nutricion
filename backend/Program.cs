@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using WellnessNutricion.Api.Controllers;
 using WellnessNutricion.Api.Data;
 using WellnessNutricion.Api.Services;
@@ -24,6 +25,10 @@ builder.Services.AddScoped<RegistroEleccionPlan>();
 builder.Services.Configure<OpcionesTokenAcceso>(
     builder.Configuration.GetSection(OpcionesTokenAcceso.Seccion));
 
+// Instrucciones de pago manual que se muestran al elegir plan (HU-20).
+builder.Services.Configure<OpcionesPagoManual>(
+    builder.Configuration.GetSection(OpcionesPagoManual.Seccion));
+
 // Portal: ingreso con Google y sesión de las administradoras (HU-02).
 builder.Services.AddSesionPortal(builder.Configuration, builder.Environment.IsDevelopment());
 
@@ -38,6 +43,12 @@ builder.Services.AddRateLimiter(opciones =>
 });
 
 var app = builder.Build();
+
+if (app.Services.GetRequiredService<IOptions<OpcionesPagoManual>>().Value.DatosPago() is null)
+{
+    app.Logger.LogWarning(
+        "Faltan datos en la sección PagoManual: al elegir plan no se muestran los datos para transferir.");
+}
 
 if (app.Environment.IsDevelopment())
 {

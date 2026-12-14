@@ -1,11 +1,15 @@
-import type { Plan } from '../api/planes'
 import { formatearPrecio } from '../lib/formato'
 
-export function Precio({ plan }: { plan: Plan }) {
-  if (plan.precio === null) return 'Consultar'
+interface Props {
+  precio: number | null
+  moneda: string | null
+}
+
+export function Precio({ precio, moneda }: Props) {
+  if (precio === null) return 'Consultar'
   return (
     <>
-      {formatearPrecio(plan.precio)} {plan.moneda && <small>{plan.moneda}</small>}
+      {formatearPrecio(precio)} {moneda && <small>{moneda}</small>}
     </>
   )
 }

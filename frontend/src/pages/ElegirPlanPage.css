@@ -47,10 +47,6 @@
   color: var(--terracota-texto);
 }
 
-.pagina-mensaje h1:focus {
-  outline: none;
-}
-
 .elegir-titulo .elegir-error {
   color: var(--terracota-texto);
 }

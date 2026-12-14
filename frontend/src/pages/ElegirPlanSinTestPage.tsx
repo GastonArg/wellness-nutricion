@@ -1,8 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { elegirPlanSinTest, ErrorYaPago, type DatosContacto } from '../api/eleccionPlan'
+import {
+  elegirPlanSinTest,
+  ErrorYaPago,
+  type Contacto,
+  type DatosContacto,
+  type PlanConfirmado,
+} from '../api/eleccionPlan'
 import { ErrorDemasiadosIntentos, ErrorValidacion } from '../api/errores'
-import { PagoRegistrado, PlanConfirmado } from '../components/AvisosPlan'
+import { ConfirmacionPlan, PagoRegistrado } from '../components/AvisosPlan'
 import { Campo } from '../components/Campo'
 import { CampoTelefono } from '../components/CampoTelefono'
 import { Precio } from '../components/Precio'
@@ -34,21 +40,22 @@ export function ElegirPlanSinTestPage() {
   const [errores, setErrores] = useState<Errores>({})
   const [mensaje, setMensaje] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
-  const [final, setFinal] = useState<'confirmado' | 'pago' | null>(null)
+  const [confirmado, setConfirmado] = useState<PlanConfirmado | null>(null)
+  const [yaPago, setYaPago] = useState<{ contacto: Contacto | null } | null>(null)
   const campos = useRef<Partial<Record<NombreCampo, HTMLInputElement | null>>>({})
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [codigo])
 
-  if (final === 'pago') return <PagoRegistrado />
+  if (yaPago) return <PagoRegistrado contacto={yaPago.contacto} />
 
-  if (final === 'confirmado' && plan) {
+  if (confirmado) {
     return (
-      <PlanConfirmado
-        plan={plan.nombre}
+      <ConfirmacionPlan
+        confirmado={confirmado}
         onCambiar={() => {
-          setFinal(null)
+          setConfirmado(null)
           setParametros({})
         }}
       >
@@ -62,7 +69,7 @@ export function ElegirPlanSinTestPage() {
             Hacer el test gratis
           </Link>
         </div>
-      </PlanConfirmado>
+      </ConfirmacionPlan>
     )
   }
 
@@ -126,15 +133,16 @@ export function ElegirPlanSinTestPage() {
 
     setEnviando(true)
     try {
-      await elegirPlanSinTest(codigoPlan, {
-        ...datos,
-        nombre: datos.nombre.trim(),
-        email: datos.email.trim(),
-      })
-      setFinal('confirmado')
+      setConfirmado(
+        await elegirPlanSinTest(codigoPlan, {
+          ...datos,
+          nombre: datos.nombre.trim(),
+          email: datos.email.trim(),
+        }),
+      )
     } catch (error) {
       if (error instanceof ErrorYaPago) {
-        setFinal('pago')
+        setYaPago({ contacto: error.contacto })
       } else if (error instanceof ErrorValidacion) {
         const { plan: errorPlan, ...otros } = error.errores
         if (errorPlan) {
@@ -164,7 +172,7 @@ export function ElegirPlanSinTestPage() {
         </h1>
         <p>
           {plan.subtitulo && `${plan.subtitulo} · `}
-          <Precio plan={plan} />
+          <Precio precio={plan.precio} moneda={plan.moneda} />
         </p>
         <Link to="/elegir-plan" className="elegir-otros">
           Ver los otros planes

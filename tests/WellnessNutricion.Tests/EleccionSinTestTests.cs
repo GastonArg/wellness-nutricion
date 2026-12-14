@@ -17,7 +17,7 @@ public sealed class EleccionSinTestTests : IDisposable
     {
         var respuesta = await Elegir(email: " Ana@Ejemplo.com ", nombre: " Ana Paz ");
 
-        Assert.Equal(HttpStatusCode.NoContent, respuesta.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
         var ana = Assert.Single(Clientes());
         Assert.Equal(("Ana Paz", "ana@ejemplo.com", "+5493428999567"), (ana.Nombre, ana.Email, ana.Telefono));
         Assert.Equal((OrigenCliente.Manual, EstadoCliente.InscriptoId, 2), (ana.Origen, ana.EstadoId, ana.PlanId));
@@ -90,8 +90,9 @@ public sealed class EleccionSinTestTests : IDisposable
         var nueva = await Elegir(email: "otra@ejemplo.com");
 
         Assert.Equal(nueva.StatusCode, existente.StatusCode);
-        Assert.Empty(await existente.Content.ReadAsStringAsync());
-        Assert.Empty(await nueva.Content.ReadAsStringAsync());
+        var texto = await existente.Content.ReadAsStringAsync();
+        Assert.Equal(await nueva.Content.ReadAsStringAsync(), texto);
+        Assert.DoesNotContain("secreto", texto);
     }
 
     [Theory]
@@ -119,7 +120,7 @@ public sealed class EleccionSinTestTests : IDisposable
     {
         for (var i = 0; i < 10; i++)
         {
-            Assert.Equal(HttpStatusCode.NoContent, (await Elegir()).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await Elegir()).StatusCode);
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, (await Elegir()).StatusCode);
