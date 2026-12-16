@@ -4,6 +4,8 @@
 
 El número de cada historia indica el **orden de ejecución sugerido**: respeta las dependencias y permite tener primero el Portal operativo (el equipo ya puede cargar clientes a mano) y después la captura automática desde la web.
 
+Las historias **HU-23 a HU-29** son ajustes por el cambio de nombre del programa a **Fenonutrición** y por los textos nuevos de los prototipos del 16/12. Si la historia de la que dependen todavía no se construyó, el ajuste se hace dentro de ella; si ya se construyó, se ejecutan como historias propias.
+
 Prioridad MoSCoW: **Must** = imprescindible para salir; **Should** = importante, puede ir justo después.
 
 ## Base
@@ -53,6 +55,18 @@ Prioridad MoSCoW: **Must** = imprescindible para salir; **Should** = importante,
 |---|---|---|---|
 | HU-22 | [Identificar en el Portal a los clientes nuevos desde la web](HU-22_clientes_nuevos_desde_la_web.md) | Should | HU-03, HU-17 |
 
+## Ajustes por el nuevo nombre: Fenonutrición
+
+| # | Historia | Prioridad | Depende de |
+|---|---|---|---|
+| HU-23 | [Ajuste: nuevo nombre "Fenonutrición" en la landing](HU-23_nombre_fenonutricion_en_landing.md) | Must | HU-12 |
+| HU-24 | [Ajuste: textos de la landing (hero y material incluido)](HU-24_textos_landing_fenonutricion.md) | Must | HU-12 |
+| HU-25 | [Ajuste: nuevo nombre "Fenonutrición" en el test EFCA](HU-25_nombre_fenonutricion_en_test.md) | Must | HU-14, HU-23 |
+| HU-26 | [Ajuste: nueva versión del consentimiento informado (v2.0)](HU-26_consentimiento_version_2.md) | Must | HU-01, HU-15 |
+| HU-27 | [Ajuste: indicar cómo informar el comprobante de pago](HU-27_informar_comprobante_de_pago.md) | Must | HU-20, HU-24 |
+| HU-28 | [Ajuste: textos del resultado del test alineados con el pago](HU-28_textos_resultado_test.md) | Must | HU-16 |
+| HU-29 | [Ajuste: nuevo nombre en el Portal de Administración](HU-29_nombre_fenonutricion_en_portal.md) | Should | HU-02, HU-23 |
+
 ## Decisiones abiertas que bloquean o condicionan historias
 
 | Historia | Decisión pendiente |
@@ -64,3 +78,5 @@ Prioridad MoSCoW: **Must** = imprescindible para salir; **Should** = importante,
 | HU-20 | Medio de pago y canal del comprobante; precios |
 | HU-21 | Plazo de vencimiento del token |
 | HU-22 | Cómo se marca un cliente como revisado |
+| HU-23 | Relación entre Wellness Nutrición (equipo) y Fenonutrición (programa); el logo de la barra y el del pie quedan distintos |
+| HU-27 | Canal para informar el comprobante (correo, WhatsApp o formulario de carga) |
